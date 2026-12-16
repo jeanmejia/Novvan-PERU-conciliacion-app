@@ -71,8 +71,7 @@ export function VentaOB({ from, to, onGoToWeek }: Props) {
   return (
     <div className="space-y-5">
       <p className="text-sm text-slate-600">
-        Venta de pasajes y recargas realizadas por los operadores de buses. No
-        incluye información de MDS.
+        Venta de pasajes y recargas realizadas por los operadores de buses.
       </p>
       <UploadAbonos cfg={cfg} from={from} to={to} onSaved={abonos.recargar} onGoToWeek={onGoToWeek} />
       <ApiStatus loading={loading} error={error} onRetry={retry} />

@@ -9,10 +9,10 @@ import { VentaOB } from "./views/VentaOB";
 import { useAuth } from "./auth/AuthContext";
 
 const TABS = [
-  { id: "resumen", label: "Resumen" },
-  { id: "red", label: "Red de recargas" },
-  { id: "bancos", label: "RV Bancos" },
-  { id: "ob", label: "Venta de Recargas OB" },
+  { id: "resumen", label: "RESUMEN" },
+  { id: "red", label: "RED DE RECARGAS" },
+  { id: "bancos", label: "RV BANCOS" },
+  { id: "ob", label: "VENTA DE RECARGAS OB" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -29,12 +29,14 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-300 bg-white">
-        <div className="mx-auto max-w-[1700px] px-6 pt-5">
-          <div className="flex items-center justify-between gap-4">
-            <h1 className="text-xl font-semibold">
-              Sistema de Conciliación Recargas y Abonos de Corredores Complementarios
+        <div className="mx-auto max-w-[1920px] px-4 pt-5 lg:px-6">
+          {/* Title centered; user on the right (stacked on narrow screens) */}
+          <div className="flex flex-col items-center gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+            <div className="hidden lg:block" />
+            <h1 className="text-center text-lg font-semibold xl:text-xl">
+              SISTEMA DE CONCILIACIÓN DE RECARGAS Y ABONOS DE CORREDORES COMPLEMENTARIOS
             </h1>
-            <div className="flex items-center gap-3 text-sm text-slate-600">
+            <div className="flex items-center gap-3 text-sm text-slate-600 lg:justify-self-end">
               <span>{session?.user}</span>
               <button
                 onClick={logout}
@@ -47,7 +49,7 @@ export default function App() {
           <nav
             role="tablist"
             aria-label="Vistas"
-            className="mt-4 flex gap-1 overflow-x-auto"
+            className="mt-4 flex gap-1 overflow-x-auto sm:justify-center"
           >
             {TABS.map((t) => (
               <button
@@ -67,7 +69,7 @@ export default function App() {
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-[1700px] space-y-5 px-6 py-6">
+      <main className="mx-auto max-w-[1920px] space-y-5 px-4 py-6 lg:px-6">
         <WeekPicker day={day} onChange={setDay} weeks={weeks} onWeeksChange={setWeeks} />
         {tab === "resumen" && <Resumen from={from} to={to} />}
         {tab === "red" && <RedRecargas from={from} to={to} onGoToWeek={setDay} />}

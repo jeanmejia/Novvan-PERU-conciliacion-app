@@ -42,7 +42,8 @@ export function totalsRow(label: string, rows: Cell[][], cols: ColKind[]): Cell[
 
 const align = (k: ColKind) => (k === 'money' || k === 'moneyBold' || k === 'diff' ? 'text-right' : 'text-center');
 const weight = (k: ColKind) => (k === 'date' || k === 'moneyBold' ? 'font-bold' : '');
-const cell = 'border border-slate-400 px-2 py-1 text-sm whitespace-nowrap tabular-nums';
+// Smaller text and padding below xl so wide tables fit on laptop screens
+const cell = 'border border-slate-400 px-1.5 py-1 text-xs xl:px-2 xl:text-sm whitespace-nowrap tabular-nums';
 
 interface Props {
   headRows: HeadCell[][];
@@ -57,14 +58,16 @@ interface Props {
   activeRow?: number;
   /** Custom content for a body cell; return undefined to use the default formatting. */
   renderCell?: (rowIndex: number, colIndex: number, value: Cell) => ReactNode | undefined;
+  /** true (default): the table takes the whole width. false: natural width, centered (small tables). */
+  fill?: boolean;
 }
 
-export function GroupedTable({ headRows, cols, rows, footer, dif, onRowClick, activeRow, renderCell }: Props) {
+export function GroupedTable({ headRows, cols, rows, footer, dif, onRowClick, activeRow, renderCell, fill = true }: Props) {
   const click = onRowClick;
 
   return (
     <div className="overflow-x-auto">
-      <table className="border-collapse bg-white">
+      <table className={`border-collapse bg-white ${fill ? 'w-full' : 'mx-auto'}`}>
         <thead>
           {headRows.map((row, r) => (
             <tr key={r}>
@@ -73,7 +76,7 @@ export function GroupedTable({ headRows, cols, rows, footer, dif, onRowClick, ac
                   key={i}
                   colSpan={h.colSpan}
                   rowSpan={h.rowSpan}
-                  className={`${cell} text-center font-bold ${h.className}`}
+                  className={`${cell} whitespace-normal text-center font-bold ${h.className}`}
                 >
                   {h.label}
                 </th>

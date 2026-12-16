@@ -46,12 +46,12 @@ export function WeekPicker({ day, onChange, weeks, onWeeksChange }: Props) {
   const semTo = semLabel(to, cruzaAnio);
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center justify-center gap-3">
       <button className={btn} aria-label="Semana anterior" onClick={() => pick(addDays(day, -7))}>
         ‹
       </button>
       <label className="flex items-center gap-2 text-sm font-medium">
-        Semana
+        SEMANA
         <select value={semana} onChange={(e) => pick(isoWeekMonday(anio, Number(e.target.value)))} className={field}>
           {semanas.map((s) => {
             const lunes = isoWeekMonday(anio, s);
@@ -77,7 +77,7 @@ export function WeekPicker({ day, onChange, weeks, onWeeksChange }: Props) {
         ›
       </button>
       <label className="flex items-center gap-2 text-sm text-slate-600">
-        o por día
+        O DÍA
         <input
           type="date"
           max={today}
@@ -87,7 +87,7 @@ export function WeekPicker({ day, onChange, weeks, onWeeksChange }: Props) {
         />
       </label>
       <label className="flex items-center gap-2 text-sm">
-        Semanas a mostrar
+        SEMANAS A MOSTRAR
         <select value={weeks} onChange={(e) => onWeeksChange(Number(e.target.value))} className={field}>
           {[1, 2, 4, 8].map((n) => (
             <option key={n} value={n}>

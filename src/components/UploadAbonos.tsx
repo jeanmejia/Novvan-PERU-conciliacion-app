@@ -75,7 +75,7 @@ export function UploadAbonos({ cfg, from, to, onSaved, onGoToWeek }: Props) {
       setHistorialKey((k) => k + 1);
       onSaved();
     } catch (err) {
-      setEstado({ fase: 'revision', archivo, activa, error: err instanceof Error ? err.message : 'No se pudieron guardar los abonos.' });
+      setEstado({ fase: 'revision', archivo, activa, error: err instanceof Error ? err.message : 'No pudimos guardar los abonos. Inténtalo de nuevo.' });
     }
   }
 
@@ -83,39 +83,39 @@ export function UploadAbonos({ cfg, from, to, onSaved, onGoToWeek }: Props) {
 
   return (
     <section className="space-y-3 rounded border border-slate-300 bg-white p-4">
-      <div>
+      <div className="text-center">
         <h2 className="text-sm font-semibold">Abonos · {cfg.pestana}</h2>
-        <p className="mt-1 max-w-3xl text-sm text-slate-600">
-          Sube el formato de abonos de una semana. Los abonos se comparan con la venta de la semana completa en la tabla
-          semanal.
+        <p className="mx-auto mt-1 max-w-3xl text-sm text-slate-600">
+          Sube aquí el Excel con los abonos de la semana. Los verás en la tabla semanal junto a la venta del sistema, para
+          que ubiques rápido cualquier diferencia.
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2">
         <label
           className={`inline-block cursor-pointer rounded bg-sem px-3 py-1.5 text-sm font-medium text-white hover:bg-sem/90 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sem ${
             ocupado ? 'pointer-events-none opacity-50' : ''
           }`}
         >
-          Subir archivo (.xlsx, .xls)
+          Subir Excel de abonos
           <input type="file" accept=".xlsx,.xls" onChange={onFile} disabled={ocupado} className="sr-only" />
         </label>
         <a href={cfg.plantilla} download className={btnSecondary}>
           Descargar plantilla
         </a>
         <button type="button" className={btnSecondary} aria-expanded={verHistorial} onClick={() => setVerHistorial((v) => !v)}>
-          {verHistorial ? 'Ocultar historial' : 'Historial de cargas'}
+          {verHistorial ? 'Ocultar historial' : 'Ver historial de cargas'}
         </button>
       </div>
 
       {estado.fase === 'leyendo' && (
-        <p role="status" className="text-sm text-slate-600">
-          Leyendo el archivo…
+        <p role="status" className="text-center text-sm text-slate-600">
+          Revisando el archivo…
         </p>
       )}
 
       {estado.fase === 'error' && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-700">
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-3 text-sm text-red-700">
           <span>{estado.msj}</span>
           <button type="button" className={btnSecondary} onClick={cerrar}>
             Cerrar
@@ -136,14 +136,14 @@ export function UploadAbonos({ cfg, from, to, onSaved, onGoToWeek }: Props) {
       )}
 
       {estado.fase === 'listo' && (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded border border-green-300 bg-green-50 p-3 text-sm text-green-800">
+        <div role="status" className="flex flex-wrap items-center justify-center gap-3 rounded border border-green-300 bg-green-50 p-3 text-sm text-green-800">
           <span>
-            Abonos de la SEM {estado.semana} de {estado.anio} guardados: {estado.filas} filas · {fmtMoney(estado.monto)}
-            {estado.reemplazo ? ' (reemplazaron a la carga anterior)' : ''}.
+            ¡Listo! Se guardaron los abonos de la SEM {estado.semana} de {estado.anio}: {estado.filas} filas por un total de{' '}
+            {fmtMoney(estado.monto)}.{estado.reemplazo ? ' Reemplazan a los que estaban cargados antes.' : ''}
           </span>
           {(estado.monday < from || estado.monday > to) && (
             <button type="button" className={btnSecondary} onClick={() => onGoToWeek(estado.monday)}>
-              Ver SEM {estado.semana}
+              Ir a la SEM {estado.semana}
             </button>
           )}
           <button type="button" className={btnSecondary} onClick={cerrar}>
@@ -191,7 +191,7 @@ function Revision({
   return (
     <div className="space-y-3 rounded border border-slate-300 bg-slate-50 p-3">
       <div>
-        <h3 className="text-sm font-semibold">Revisión de {archivo.nombre}</h3>
+        <h3 className="text-sm font-semibold">Vista previa de {archivo.nombre}</h3>
         {archivo.monday && (
           <p className="text-sm text-slate-700">
             SEM {archivo.semana} de {archivo.anio} · {fmtShort(archivo.monday)} al {fmtShort(addDays(archivo.monday, 6))} ·{' '}
@@ -202,7 +202,7 @@ function Revision({
 
       {conErrores && (
         <div role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-          <p className="font-semibold">No se puede cargar el archivo. Corrige lo siguiente y vuelve a subirlo:</p>
+          <p className="font-semibold">Encontramos algunos problemas en el archivo. Corrígelos en el Excel y vuelve a subirlo:</p>
           <ul className="mt-1 list-disc pl-5">
             {archivo.errores.map((e) => (
               <li key={e}>{e}</li>
@@ -213,16 +213,16 @@ function Revision({
 
       {repetido && activa && (
         <div role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-          Este mismo archivo ya está cargado para la SEM {archivo.semana} (lo subió {activa.usuario} el {activa.fechaCarga}). No
-          hay nada que actualizar.
+          Este archivo ya se subió para la SEM {archivo.semana} (lo cargó {activa.usuario} el {activa.fechaCarga}), así que no
+          hay nada nuevo que guardar.
         </div>
       )}
 
       {puedeGuardar && activa && (
         <div role="status" className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          La SEM {archivo.semana} ya tiene abonos cargados: <b>{activa.archivo}</b>, subido por {activa.usuario} el{' '}
-          {activa.fechaCarga}, total {fmtMoney(activa.monto)}. Si continúas, <b>se reemplazarán</b> por este archivo. La carga
-          anterior queda en el historial.
+          Ojo: la SEM {archivo.semana} ya tiene abonos cargados (<b>{activa.archivo}</b>, subido por {activa.usuario} el{' '}
+          {activa.fechaCarga}, por {fmtMoney(activa.monto)}). Si continúas, <b>se reemplazarán</b> por los de este archivo; la
+          carga anterior se conservará en el historial.
         </div>
       )}
 
@@ -312,7 +312,7 @@ function HistorialCargas({
       retry();
       onChanged();
     } catch (err) {
-      setAnular({ ...anular, enviando: false, error: err instanceof Error ? err.message : 'No se pudo anular la carga.' });
+      setAnular({ ...anular, enviando: false, error: err instanceof Error ? err.message : 'No pudimos anular la carga. Inténtalo de nuevo.' });
     }
   }
 
@@ -323,23 +323,23 @@ function HistorialCargas({
       </h3>
       {loading && (
         <p role="status" className="text-sm text-slate-600">
-          Cargando historial…
+          Cargando el historial…
         </p>
       )}
       {error && (
         <div role="alert" className="flex items-center gap-3 text-sm text-red-700">
-          <span>No se pudo cargar el historial: {error}</span>
+          <span>No pudimos cargar el historial: {error}</span>
           <button type="button" className={btnSecondary} onClick={retry}>
             Reintentar
           </button>
         </div>
       )}
       {!loading && !error && data.length === 0 && (
-        <p className="text-sm text-slate-600">No hay cargas de abonos en las semanas mostradas.</p>
+        <p className="text-sm text-slate-600">Todavía no se han subido abonos para las semanas que estás viendo.</p>
       )}
       {data.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="border-collapse bg-white">
+          <table className="w-full border-collapse bg-white">
             <thead>
               <tr className="bg-slate-100">
                 {['SEM', 'ARCHIVO', 'SUBIDO POR', 'FECHA', 'FILAS', 'TOTAL', 'ESTADO', ''].map((h, i) => (
@@ -418,7 +418,7 @@ function HistorialFila({
             <div className="flex flex-wrap items-end gap-2 text-sm">
               <label htmlFor={motivoId} className="flex flex-col gap-1">
                 <span>
-                  Motivo de la anulación de la SEM {c.semana} (la semana quedará sin abonos)
+                  ¿Por qué anulas la carga de la SEM {c.semana}? Ten en cuenta que la semana quedará sin abonos.
                 </span>
                 <input
                   id={motivoId}
@@ -436,7 +436,7 @@ function HistorialFila({
                 disabled={!anular.motivo.trim() || anular.enviando}
                 onClick={onConfirmar}
               >
-                {anular.enviando ? 'Anulando…' : 'Confirmar anulación'}
+                {anular.enviando ? 'Anulando…' : 'Anular carga'}
               </button>
               <button type="button" className={btnSecondary} disabled={anular.enviando} onClick={onCancelar}>
                 Cancelar

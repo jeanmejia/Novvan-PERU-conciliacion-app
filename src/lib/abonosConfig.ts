@@ -25,7 +25,7 @@ const plantilla = (archivo: string) => `${import.meta.env.BASE_URL}plantillas/${
 export const ABONOS: Record<AbonoTipo, AbonoConfig> = {
   OB: {
     tipo: 'OB',
-    pestana: 'Venta de Recargas OB',
+    pestana: 'VENTA DE RECARGAS OB',
     columna: 'OPERADOR',
     singular: 'operador',
     plantilla: plantilla('Plantilla_Abonos_OperadoresBus.xlsx'),
@@ -38,7 +38,7 @@ export const ABONOS: Record<AbonoTipo, AbonoConfig> = {
   },
   RED: {
     tipo: 'RED',
-    pestana: 'Red de recargas',
+    pestana: 'RED DE RECARGAS',
     columna: 'RETAILER',
     singular: 'retailer',
     plantilla: plantilla('Plantilla_Abonos_RedRecargas.xlsx'),
@@ -51,7 +51,7 @@ export const ABONOS: Record<AbonoTipo, AbonoConfig> = {
   },
   RVB: {
     tipo: 'RVB',
-    pestana: 'RV Bancos',
+    pestana: 'RV BANCOS',
     columna: 'BANCO',
     singular: 'banco',
     plantilla: plantilla('Plantilla_Abonos_RVBancos.xlsx'),

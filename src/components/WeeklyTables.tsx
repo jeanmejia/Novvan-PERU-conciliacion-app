@@ -37,7 +37,7 @@ const LEAD = 3; // SEM, DEL, AL
 /** Weekly table plus the day-by-day detail of the week the user opens (same as Resumen). */
 export function WeeklyTables({ from, to, head, cols, cellsFor, leadClass = 'bg-white text-slate-900', empty, weekExtra, afterWeeks }: Props) {
   const [selected, setSelected] = useState<ISODate | null>(null); // Monday of the week opened
-  if (empty) return <p className="text-sm text-slate-600">No hay datos para el período seleccionado.</p>;
+  if (empty) return <p className="text-sm text-slate-600">No hay información para las semanas seleccionadas.</p>;
 
   const span = (h: HeadCell): HeadCell => ({ ...h, rowSpan: head.length });
   const lead = (label: string) => span({ label, className: leadClass });
@@ -65,7 +65,7 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, leadClass = 'bg-w
   return (
     <div className="space-y-5">
       <section className="space-y-3">
-        <p className="text-sm text-slate-600">Haz clic en una semana para ver el detalle por día.</p>
+        <p className="text-center text-sm text-slate-600">Haz clic en una semana para ver su detalle por día.</p>
         <GroupedTable
           headRows={weekHead}
           cols={weekCols}
@@ -79,8 +79,8 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, leadClass = 'bg-w
       {afterWeeks}
       {week && (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold">
-            Detalle por día · SEM {semNumber(week.del)}: {fmtShort(week.del)} al {fmtShort(week.al)}
+          <h2 className="text-center text-sm font-semibold">
+            DETALLE POR DÍA · SEM {semNumber(week.del)}: {fmtShort(week.del)} AL {fmtShort(week.al)}
           </h2>
           <GroupedTable headRows={dayHead} cols={dayCols} rows={week.days} footer={totalsRow('Total semana', week.days, dayCols)} />
         </section>

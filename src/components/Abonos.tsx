@@ -116,12 +116,12 @@ export function useComparacionAbonos<T extends { fecha: ISODate }>(
         <>
           <DiffCell
             value={v as number | null}
-            title={`Ver la diferencia por ${cfg.singular}`}
+            title={`Ver el detalle por ${cfg.singular}`}
             active={abierto}
             onClick={() => setAbierta(abierto ? null : monday)}
           />
           {pendientes.length > 0 && (
-            <span className="block text-xs font-normal text-amber-700">Sin abonos: {pendientes.join(', ')}</span>
+            <span className="block text-xs font-normal text-amber-700">Falta subir: {pendientes.join(', ')}</span>
           )}
         </>
       );
@@ -131,10 +131,10 @@ export function useComparacionAbonos<T extends { fecha: ISODate }>(
   const abonosAbierta = abierta ? abonosSemana(abierta) : null;
   const afterWeeks = (
     <>
-      <p className="text-xs text-slate-600">
-        DIFERENCIA = venta del sistema − abonos de la semana completa. Positiva: falta abonar; negativa: se abonó de más.
-        Haz clic en una diferencia para verla por {cfg.singular}.
-        {cfg.porCarga && ' Si una pestaña aún no tiene abonos subidos, su venta queda completa en la diferencia.'}
+      <p className="text-center text-xs text-slate-600">
+        La diferencia es la venta del sistema menos lo abonado en la semana: si es positiva, falta abonar; si es negativa,
+        se abonó de más. Haz clic en una diferencia para ver el detalle por {cfg.singular}.
+        {cfg.porCarga && ' Mientras una pestaña no tenga abonos subidos, toda su venta se cuenta como diferencia.'}
       </p>
       {abierta && abonosAbierta && (
         <DesgloseDiferencias
@@ -234,10 +234,10 @@ function DesgloseDiferencias({
   const footer: Cell[] = ['Total', totalSistema, totalAbonos, round2(totalSistema - totalAbonos)];
 
   return (
-    <section className="space-y-3 rounded border border-slate-300 bg-white p-4" aria-label={`Diferencia por ${cfg.singular}`}>
+    <section className="space-y-3 rounded border border-slate-300 bg-white p-4" aria-label={`Detalle por ${cfg.singular}`}>
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-sm font-semibold">
-          Diferencia por {cfg.singular} · SEM {semNumber(monday)}: {fmtShort(monday)} al {fmtShort(addDays(monday, 6))}
+          Detalle por {cfg.singular} · SEM {semNumber(monday)}: {fmtShort(monday)} al {fmtShort(addDays(monday, 6))}
         </h2>
         <button
           type="button"
@@ -252,6 +252,7 @@ function DesgloseDiferencias({
         cols={desgloseCols}
         rows={rows}
         footer={footer}
+        fill={false}
         renderCell={(_, c, v) => {
           if (c === 2 && v === null) return <span className="text-slate-400">—</span>;
           return c === 3 ? <DiffCell value={v as number | null} /> : undefined;
