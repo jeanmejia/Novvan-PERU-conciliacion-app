@@ -1,41 +1,59 @@
-import { GroupedTable, cantMonto, pairs, totalsRow, type Cell, type ColKind, type HeadCell } from '../components/GroupedTable';
-import { UploadAbonos } from '../components/UploadAbonos';
-import { RETAILERS, redTotal } from '../lib/totals';
-import { qm, round2, weekDates } from '../lib/utils';
-import { useData } from '../state/DataContext';
-import type { ISODate } from '../types';
+import { fetchRedRecargas } from "../api/redRecargas";
+import { COMPARACION, useComparacionAbonos } from "../components/Abonos";
+import { ApiStatus } from "../components/ApiStatus";
+import { cantMonto, pairs, type ColKind, type HeadCell } from "../components/GroupedTable";
+import { UploadAbonos } from "../components/UploadAbonos";
+import { WeeklyTables } from "../components/WeeklyTables";
+import { useWeekData } from "../hooks/useWeekData";
+import { ABONOS } from "../lib/abonosConfig";
+import { RETAILERS, redCant, redTotal } from "../lib/totals";
+import { qm } from "../lib/utils";
+import type { ISODate, RedDay } from "../types";
 
-const W = 'bg-white text-slate-900';
+const cfg = ABONOS.RED;
+const W = "bg-white text-slate-900";
 const head: HeadCell[][] = [
+  [{ label: "VENTA DE RECARGAS", colSpan: 10, className: W }],
   [
-    { label: 'FECHA', rowSpan: 3, className: W },
-    { label: 'VENTA DE RECARGAS', colSpan: 10, className: W },
-    { label: 'ABONOS', rowSpan: 3, className: W },
+    ...RETAILERS.map(([label]) => ({ label, colSpan: 2, className: W })),
+    { label: "TOTALES", colSpan: 2, className: W },
   ],
-  [...RETAILERS.map(([label]) => ({ label, colSpan: 2, className: W })), { label: 'TOTALES', colSpan: 2, className: W }],
   Array.from({ length: 5 }, () => cantMonto(W)).flat(),
 ];
-const cols: ColKind[] = ['date', ...pairs(4), 'qty', 'moneyBold', 'money'];
+const cols: ColKind[] = [...pairs(4), "qty", "moneyBold"];
+/** System sales of one day per retailer (keys of the abonos catalog). */
+const porDia = (d: RedDay) => Object.fromEntries(RETAILERS.map(([, k]) => [k, d[k].monto]));
 
-export function RedRecargas({ day }: { day: ISODate }) {
-  const { sales, abonos } = useData();
+interface Props {
+  from: ISODate;
+  to: ISODate;
+  onGoToWeek: (monday: ISODate) => void;
+}
 
-  const rows: Cell[][] = weekDates(day).map((f) => {
-    const d = sales.red.find((x) => x.fecha === f);
-    // El abono se muestra en la fecha del depósito, no en la de la venta
-    return [f, ...RETAILERS.flatMap(([, k]) => qm(d?.[k])), null, d ? redTotal(d) : null, abonos.red[f] ?? 0];
-  });
-  const footer = totalsRow('Suma:', rows, cols);
-  const dif = round2(Number(footer[10]) - Number(footer[11]));
+export function RedRecargas({ from, to, onGoToWeek }: Props) {
+  const { data, loading, error, retry } = useWeekData(fetchRedRecargas, from, to);
+  const abonos = useComparacionAbonos(COMPARACION.RED, from, to, data, porDia);
 
   return (
     <div className="space-y-5">
-      <UploadAbonos
-        kind="red"
-        title="Abonos de la red de recargas"
-        hint="Cada fila es un depósito con su FECHA de abono (día hábil) y su MONTO. El abono se asigna al día del depósito y no al de la venta."
-      />
-      <GroupedTable headRows={head} cols={cols} rows={rows} footer={footer} dif={dif} />
+      <UploadAbonos cfg={cfg} from={from} to={to} onSaved={abonos.recargar} onGoToWeek={onGoToWeek} />
+      <ApiStatus loading={loading} error={error} onRetry={retry} />
+      <ApiStatus loading={false} error={abonos.error} onRetry={abonos.recargar} what="los abonos" />
+      {!loading && !error && (
+        <WeeklyTables
+          from={from}
+          to={to}
+          head={head}
+          cols={cols}
+          empty={data.length === 0}
+          weekExtra={abonos.weekExtra}
+          afterWeeks={abonos.afterWeeks}
+          cellsFor={(f) => {
+            const d = data.find((x) => x.fecha === f);
+            return [...RETAILERS.flatMap(([, k]) => qm(d?.[k])), d ? redCant(d) : null, d ? redTotal(d) : null];
+          }}
+        />
+      )}
     </div>
   );
 }

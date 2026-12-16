@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { fmtDay, fmtMoney, fmtShort, round2, sum } from '../lib/utils';
 
 export type Cell = number | string | null;
-export type ColKind = 'date' | 'shortDate' | 'text' | 'qty' | 'money' | 'moneyBold';
+/** `diff` is a money amount drawn with its own cell (see renderCell). */
+export type ColKind = 'date' | 'shortDate' | 'text' | 'qty' | 'money' | 'moneyBold' | 'diff';
 export interface HeadCell {
   label: string;
   className: string; // fondo + color de texto
@@ -17,7 +18,7 @@ export const cantMonto = (className: string): HeadCell[] => [
 export const pairs = (n: number): ColKind[] =>
   Array.from({ length: n }, (): ColKind[] => ['qty', 'money']).flat();
 
-const isAmount = (k: ColKind) => k === 'qty' || k === 'money' || k === 'moneyBold';
+const isAmount = (k: ColKind) => k === 'qty' || k === 'money' || k === 'moneyBold' || k === 'diff';
 
 function show(kind: ColKind, v: Cell): ReactNode {
   if (v === null) return isAmount(kind) ? '-' : '';
@@ -25,7 +26,7 @@ function show(kind: ColKind, v: Cell): ReactNode {
     return kind === 'date' ? fmtDay(v) : kind === 'shortDate' ? fmtShort(v) : v;
   }
   if (kind === 'qty') return v.toLocaleString('en-US');
-  if (kind === 'money' || kind === 'moneyBold') return fmtMoney(v);
+  if (kind === 'money' || kind === 'moneyBold' || kind === 'diff') return fmtMoney(v);
   return v;
 }
 
@@ -39,7 +40,7 @@ export function totalsRow(label: string, rows: Cell[][], cols: ColKind[]): Cell[
   });
 }
 
-const align = (k: ColKind) => (k === 'money' || k === 'moneyBold' ? 'text-right' : 'text-center');
+const align = (k: ColKind) => (k === 'money' || k === 'moneyBold' || k === 'diff' ? 'text-right' : 'text-center');
 const weight = (k: ColKind) => (k === 'date' || k === 'moneyBold' ? 'font-bold' : '');
 const cell = 'border border-slate-400 px-2 py-1 text-sm whitespace-nowrap tabular-nums';
 
@@ -50,9 +51,17 @@ interface Props {
   footer?: Cell[];
   /** Diferencia ventas − abonos: agrega el recuadro amarillo DIF del Excel. */
   dif?: number;
+  /** Hace clicables las filas del cuerpo (mouse y teclado). */
+  onRowClick?: (rowIndex: number) => void;
+  /** Índice de la fila resaltada como seleccionada. */
+  activeRow?: number;
+  /** Custom content for a body cell; return undefined to use the default formatting. */
+  renderCell?: (rowIndex: number, colIndex: number, value: Cell) => ReactNode | undefined;
 }
 
-export function GroupedTable({ headRows, cols, rows, footer, dif }: Props) {
+export function GroupedTable({ headRows, cols, rows, footer, dif, onRowClick, activeRow, renderCell }: Props) {
+  const click = onRowClick;
+
   return (
     <div className="overflow-x-auto">
       <table className="border-collapse bg-white">
@@ -75,10 +84,32 @@ export function GroupedTable({ headRows, cols, rows, footer, dif }: Props) {
         </thead>
         <tbody>
           {rows.map((row, r) => (
-            <tr key={r}>
+            <tr
+              key={r}
+              onClick={click ? () => click(r) : undefined}
+              onKeyDown={
+                click
+                  ? (e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        click(r);
+                      }
+                    }
+                  : undefined
+              }
+              tabIndex={click ? 0 : undefined}
+              aria-current={r === activeRow ? 'true' : undefined}
+              className={
+                click
+                  ? `cursor-pointer hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem ${
+                      r === activeRow ? 'bg-sem/10' : ''
+                    }`
+                  : undefined
+              }
+            >
               {row.map((v, i) => (
                 <td key={i} className={`${cell} ${align(cols[i])} ${weight(cols[i])}`}>
-                  {show(cols[i], v)}
+                  {renderCell?.(r, i, v) ?? show(cols[i], v)}
                 </td>
               ))}
               {dif !== undefined && (
