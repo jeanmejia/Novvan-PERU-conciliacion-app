@@ -33,17 +33,3 @@ export interface OBDay {
   fecha: ISODate;
   v: Record<OBKey, Qm>;
 }
-
-export interface SalesData {
-  red: RedDay[];
-  bancos: BancosDay[];
-  ob: OBDay[];
-}
-
-/** Abonos de Venta de Recargas OB por operador (CPAB = Futuro Express + Nueva Alternativa). */
-export interface AbonosOB {
-  ctga: number;
-  cjmf: number;
-  futuro: number;
-  nueva: number;
-}

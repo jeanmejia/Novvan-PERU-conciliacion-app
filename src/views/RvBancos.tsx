@@ -1,55 +1,70 @@
-import { GroupedTable, cantMonto, pairs, totalsRow, type Cell, type ColKind, type HeadCell } from '../components/GroupedTable';
-import { UploadAbonos } from '../components/UploadAbonos';
-import { BANKS, bancosTotal } from '../lib/totals';
-import { qm, round2, weekDates } from '../lib/utils';
-import { useData } from '../state/DataContext';
-import type { ISODate } from '../types';
+import { fetchRvBancos } from "../api/rvBancos";
+import { COMPARACION, useComparacionAbonos } from "../components/Abonos";
+import { ApiStatus } from "../components/ApiStatus";
+import { cantMonto, pairs, type ColKind, type HeadCell } from "../components/GroupedTable";
+import { UploadAbonos } from "../components/UploadAbonos";
+import { WeeklyTables } from "../components/WeeklyTables";
+import { useWeekData } from "../hooks/useWeekData";
+import { ABONOS } from "../lib/abonosConfig";
+import { BANKS, bancosCant, bancosTotal } from "../lib/totals";
+import { qm } from "../lib/utils";
+import type { BancosDay, ISODate } from "../types";
 
-const W = 'bg-white text-slate-900';
-const G = 'bg-soft-green text-slate-900';
-const B = 'bg-soft-blue text-slate-900';
+const cfg = ABONOS.RVB;
+const W = "bg-white text-slate-900";
+const G = "bg-soft-green text-slate-900";
+const B = "bg-soft-blue text-slate-900";
 const bankHeads = BANKS.map(([label]) => ({ label, colSpan: 2, className: W }));
 const head: HeadCell[][] = [
+  [{ label: "VENTA DE RECARGAS VIRTUALES", colSpan: 18, className: G }],
   [
-    { label: 'FECHA', rowSpan: 4, className: W },
-    { label: 'VENTA DE RECARGAS VIRTUALES', colSpan: 18, className: G },
-    { label: 'ABONOS', rowSpan: 4, className: W },
-  ],
-  [
-    { label: 'TAPEADOS', colSpan: 8, className: B },
-    { label: 'NO TAPEADOS', colSpan: 8, className: B },
-    { label: 'TOTAL SISTEMA', colSpan: 2, rowSpan: 2, className: W },
+    { label: "TAPEADOS", colSpan: 8, className: B },
+    { label: "NO TAPEADOS", colSpan: 8, className: B },
+    { label: "TOTAL SISTEMA", colSpan: 2, rowSpan: 2, className: W },
   ],
   [...bankHeads, ...bankHeads],
   Array.from({ length: 9 }, () => cantMonto(W)).flat(),
 ];
-const cols: ColKind[] = ['date', ...pairs(8), 'qty', 'moneyBold', 'money'];
+const cols: ColKind[] = [...pairs(8), "qty", "moneyBold"];
+/** System sales of one day per bank, tapeados + no tapeados (same as TOTAL SISTEMA). */
+const porDia = (d: BancosDay) =>
+  Object.fromEntries(BANKS.map(([, k]) => [k, d.tapeados[k].monto + d.noTapeados[k].monto]));
 
-export function RvBancos({ day }: { day: ISODate }) {
-  const { sales, abonos } = useData();
+interface Props {
+  from: ISODate;
+  to: ISODate;
+  onGoToWeek: (monday: ISODate) => void;
+}
 
-  const rows: Cell[][] = weekDates(day).map((f) => {
-    const d = sales.bancos.find((x) => x.fecha === f);
-    return [
-      f,
-      ...BANKS.flatMap(([, k]) => qm(d?.tapeados[k])),
-      ...BANKS.flatMap(([, k]) => qm(d?.noTapeados[k])),
-      null,
-      d ? bancosTotal(d) : null,
-      abonos.bancos[f] ?? 0,
-    ];
-  });
-  const footer = totalsRow('Suma:', rows, cols);
-  const dif = round2(Number(footer[18]) - Number(footer[19]));
+export function RvBancos({ from, to, onGoToWeek }: Props) {
+  const { data, loading, error, retry } = useWeekData(fetchRvBancos, from, to);
+  const abonos = useComparacionAbonos(COMPARACION.RVB, from, to, data, porDia);
 
   return (
     <div className="space-y-5">
-      <UploadAbonos
-        kind="bancos"
-        title="Abonos de RV Bancos"
-        hint="Cada fila es un depósito con su FECHA de abono y su MONTO. Se suman en el día que corresponde de la semana consultada."
-      />
-      <GroupedTable headRows={head} cols={cols} rows={rows} footer={footer} dif={dif} />
+      <UploadAbonos cfg={cfg} from={from} to={to} onSaved={abonos.recargar} onGoToWeek={onGoToWeek} />
+      <ApiStatus loading={loading} error={error} onRetry={retry} />
+      <ApiStatus loading={false} error={abonos.error} onRetry={abonos.recargar} what="los abonos" />
+      {!loading && !error && (
+        <WeeklyTables
+          from={from}
+          to={to}
+          head={head}
+          cols={cols}
+          empty={data.length === 0}
+          weekExtra={abonos.weekExtra}
+          afterWeeks={abonos.afterWeeks}
+          cellsFor={(f) => {
+            const d = data.find((x) => x.fecha === f);
+            return [
+              ...BANKS.flatMap(([, k]) => qm(d?.tapeados[k])),
+              ...BANKS.flatMap(([, k]) => qm(d?.noTapeados[k])),
+              d ? bancosCant(d) : null,
+              d ? bancosTotal(d) : null,
+            ];
+          }}
+        />
+      )}
     </div>
   );
 }
