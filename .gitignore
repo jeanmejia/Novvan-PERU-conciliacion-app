@@ -28,3 +28,6 @@ dist-ssr
 
 # Script de Oracle (solo local)
 docs/db/abonos_oracle11g.sql
+
+# Temporary file Vite writes next to its config while loading it
+vite.config.*.timestamp-*

@@ -47,7 +47,7 @@ export async function call<T>(path: string, body: unknown, { signal, emptyOk }: 
   if (data?.estado === 1) return data.result ?? [];
   if (data?.estado === 0 && emptyOk) return [];
   if (data?.msj) throw new Error(data.msj);
-  throw new Error(`${path}: el servidor respondió ${res.status}.`);
+  throw new Error(`El servidor respondió con un error ${res.status} (${path}).`);
 }
 
 /** POST { fechainicio, fechafin } (dd/mm/yyyy) to ApiRestAbono_opebus/<endpoint>. */

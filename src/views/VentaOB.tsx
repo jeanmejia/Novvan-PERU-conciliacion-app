@@ -1,16 +1,14 @@
 import { fetchVentaOB } from "../api/ventaOB";
 import { COMPARACION, useComparacionAbonos } from "../components/Abonos";
+import { Atenuado } from "../components/Atenuado";
 import { ApiStatus } from "../components/ApiStatus";
 import { cantMonto, pairs, type ColKind, type HeadCell } from "../components/GroupedTable";
-import { UploadAbonos } from "../components/UploadAbonos";
 import { WeeklyTables } from "../components/WeeklyTables";
 import { useWeekData } from "../hooks/useWeekData";
-import { ABONOS } from "../lib/abonosConfig";
 import { OB_KEYS, obCant, obMonto } from "../lib/totals";
 import { qm } from "../lib/utils";
 import type { ISODate, OBDay } from "../types";
 
-const cfg = ABONOS.OB;
 const C = "bg-ctga text-white";
 const J = "bg-cjmf text-white";
 const P = "bg-cpab text-white";
@@ -61,36 +59,41 @@ const porDia = ({ v }: OBDay) => ({
 interface Props {
   from: ISODate;
   to: ISODate;
-  onGoToWeek: (monday: ISODate) => void;
+  /** Changes after an upload or a void: reloads the abonos. */
+  refresh: number;
+  /** Opens the upload for the week of `monday` (the "Subir" link of the table). */
+  onSubir: (monday: ISODate) => void;
 }
 
-export function VentaOB({ from, to, onGoToWeek }: Props) {
+export function VentaOB({ from, to, refresh, onSubir }: Props) {
   const { data, loading, error, retry } = useWeekData(fetchVentaOB, from, to);
-  const abonos = useComparacionAbonos(COMPARACION.OB, from, to, data, porDia);
+  const abonos = useComparacionAbonos(COMPARACION.OB, from, to, data, porDia, { refresh, onSubir });
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-slate-600">
-        Venta de pasajes y recargas realizadas por los operadores de buses. No
-        incluye información de MDS.
-      </p>
-      <UploadAbonos cfg={cfg} from={from} to={to} onSaved={abonos.recargar} onGoToWeek={onGoToWeek} />
-      <ApiStatus loading={loading} error={error} onRetry={retry} />
-      <ApiStatus loading={false} error={abonos.error} onRetry={abonos.recargar} what="los abonos" />
-      {!loading && !error && (
-        <WeeklyTables
-          from={from}
-          to={to}
-          head={head}
-          cols={cols}
-          empty={data.length === 0}
-          weekExtra={abonos.weekExtra}
-          afterWeeks={abonos.afterWeeks}
-          cellsFor={(f) => {
-            const d = data.find((x) => x.fecha === f);
-            return [...OB_KEYS.flatMap((k) => qm(d?.v[k])), d ? obCant(d) : null, d ? obMonto(d) : null];
-          }}
-        />
+      <ApiStatus
+        fuentes={[
+          { que: "las ventas", error, reintentar: retry },
+          { que: "los abonos", error: abonos.error, reintentar: abonos.recargar },
+        ]}
+      />
+      {!error && (
+        <Atenuado loading={loading}>
+          <WeeklyTables
+            from={from}
+            to={to}
+            head={head}
+            cols={cols}
+            empty={data.length === 0}
+            detalleExtra={abonos.detalle}
+            marcaSemana={abonos.marca}
+            beforeWeeks={abonos.kpis}
+            cellsFor={(f) => {
+              const d = data.find((x) => x.fecha === f);
+              return [...OB_KEYS.flatMap((k) => qm(d?.v[k])), d ? obCant(d) : null, d ? obMonto(d) : null];
+            }}
+          />
+        </Atenuado>
       )}
     </div>
   );

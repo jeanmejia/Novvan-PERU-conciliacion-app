@@ -1,7 +1,7 @@
 import type { ISODate, Qm } from "../types";
 
 const DAY = 86_400_000;
-const DOW = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const DOW = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export const fromISO = (iso: ISODate) => new Date(`${iso}T00:00:00Z`);
@@ -40,13 +40,19 @@ export const fmtShort = (iso: ISODate) => {
   const [y, m, d] = iso.split("-");
   return `${d}/${m}/${y}`;
 };
+/** Date with its day of the week: "Lun 12/10/2026". */
 export const fmtDay = (iso: ISODate) =>
   `${DOW[fromISO(iso).getUTCDay()]} ${fmtShort(iso)}`;
-export const fmtMoney = (n: number) =>
-  `S/.${n < 0 ? "-" : ""}${Math.abs(n).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+/** Same for a date the API sends as text ("12/10/2026" or "12/10/2026 14:05"): "Lun 12/10/2026 14:05". */
+export function fmtDayText(s: string): string {
+  const r = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(s.trim());
+  return r ? `${DOW[fromISO(`${r[3]}-${r[2]}-${r[1]}`).getUTCDay()]} ${s.trim()}` : s;
+}
+/** Amount with 2 decimals and no currency, for the detail cells of the tables. */
+export const fmtNum = (n: number) =>
+  n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Amount in soles, for totals and figures read on their own: "S/ 1,004,215.04", "-S/ 500.00". */
+export const fmtMoney = (n: number) => (n < 0 ? `-S/ ${fmtNum(-n)}` : `S/ ${fmtNum(n)}`);
 
 export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 export const round2 = (n: number) => Math.round(n * 100) / 100;

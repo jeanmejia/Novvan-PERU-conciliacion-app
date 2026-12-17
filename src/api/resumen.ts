@@ -66,3 +66,6 @@ export async function fetchResumen(from: ISODate, to: ISODate, signal?: AbortSig
   out.forEach((w) => w.days.sort((a, b) => a.fecha.localeCompare(b.fecha)));
   return out;
 }
+
+/** System sales of one day per tab, keyed like the Resumen abonos ('OB' | 'RED' | 'RVB'). */
+export const ventaPorPestana = (d: ResumenDay) => ({ OB: d.pasaje + d.recargasOB, RED: d.red, RVB: d.rv });

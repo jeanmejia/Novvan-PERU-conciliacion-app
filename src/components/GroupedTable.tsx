@@ -1,9 +1,12 @@
-import type { ReactNode } from 'react';
-import { fmtDay, fmtMoney, fmtShort, round2, sum } from '../lib/utils';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { fmtDay, fmtMoney, fmtNum, round2, sum } from '../lib/utils';
 
 export type Cell = number | string | null;
-/** `diff` is a money amount drawn with its own cell (see renderCell). */
-export type ColKind = 'date' | 'shortDate' | 'text' | 'qty' | 'money' | 'moneyBold' | 'diff';
+/**
+ * `total` is a money total shown with "S/" (e.g. ABONOS); `moneyBold` too, in bold (TOTAL SISTEMA).
+ * `diff` is a money amount drawn with its own cell (see renderCell).
+ */
+export type ColKind = 'date' | 'shortDate' | 'text' | 'qty' | 'money' | 'moneyBold' | 'total' | 'diff';
 export interface HeadCell {
   label: string;
   className: string; // fondo + color de texto
@@ -18,15 +21,15 @@ export const cantMonto = (className: string): HeadCell[] => [
 export const pairs = (n: number): ColKind[] =>
   Array.from({ length: n }, (): ColKind[] => ['qty', 'money']).flat();
 
-const isAmount = (k: ColKind) => k === 'qty' || k === 'money' || k === 'moneyBold' || k === 'diff';
+const isMoney = (k: ColKind) => k === 'money' || k === 'moneyBold' || k === 'total' || k === 'diff';
+const isAmount = (k: ColKind) => k === 'qty' || isMoney(k);
 
-function show(kind: ColKind, v: Cell): ReactNode {
+/** `enTotal`: the cell is in the totals row, so a money amount carries "S/". */
+function show(kind: ColKind, v: Cell, enTotal = false): ReactNode {
   if (v === null) return isAmount(kind) ? '-' : '';
-  if (typeof v === 'string') {
-    return kind === 'date' ? fmtDay(v) : kind === 'shortDate' ? fmtShort(v) : v;
-  }
+  if (typeof v === 'string') return kind === 'date' || kind === 'shortDate' ? fmtDay(v) : v;
   if (kind === 'qty') return v.toLocaleString('en-US');
-  if (kind === 'money' || kind === 'moneyBold' || kind === 'diff') return fmtMoney(v);
+  if (isMoney(kind)) return enTotal || kind === 'moneyBold' || kind === 'total' || kind === 'diff' ? fmtMoney(v) : fmtNum(v);
   return v;
 }
 
@@ -40,32 +43,89 @@ export function totalsRow(label: string, rows: Cell[][], cols: ColKind[]): Cell[
   });
 }
 
-const align = (k: ColKind) => (k === 'money' || k === 'moneyBold' || k === 'diff' ? 'text-right' : 'text-center');
+const align = (k: ColKind) => (isMoney(k) ? 'text-right' : 'text-center');
 const weight = (k: ColKind) => (k === 'date' || k === 'moneyBold' ? 'font-bold' : '');
-const cell = 'border border-slate-400 px-2 py-1 text-sm whitespace-nowrap tabular-nums';
+// Compact text and padding (11px on laptops, 12px from 1536px), so the wide tables (up to 20 columns) fit inside the page margins.
+// Right and bottom borders only (the table draws the top and left ones): with separate borders,
+// the sticky header and first column keep their lines while scrolling.
+const borde = 'border-b border-r border-slate-400 px-1 py-1 text-[11px] leading-4 2xl:text-xs tabular-nums';
+const cell = `${borde} whitespace-nowrap`;
+/** Headers may wrap (whitespace-nowrap would win over whitespace-normal by CSS order, so it is left out). */
+const cabecera = `${borde} whitespace-normal`;
+/** Sticky first column; needs an opaque background so the scrolled cells do not show through. */
+const fija = 'sticky left-0';
 
 interface Props {
   headRows: HeadCell[][];
   cols: ColKind[];
   rows: Cell[][];
   footer?: Cell[];
-  /** Diferencia ventas − abonos: agrega el recuadro amarillo DIF del Excel. */
-  dif?: number;
   /** Hace clicables las filas del cuerpo (mouse y teclado). */
   onRowClick?: (rowIndex: number) => void;
   /** Índice de la fila resaltada como seleccionada. */
   activeRow?: number;
   /** Custom content for a body cell; return undefined to use the default formatting. */
   renderCell?: (rowIndex: number, colIndex: number, value: Cell) => ReactNode | undefined;
+  /** true (default): the table takes the whole width. false: natural width, centered (small tables). */
+  fill?: boolean;
 }
 
-export function GroupedTable({ headRows, cols, rows, footer, dif, onRowClick, activeRow, renderCell }: Props) {
+/**
+ * Table with grouped headers. The header, the totals row and the first column stay in place
+ * when the table scrolls (long tables scroll inside a box that fits below the fixed page header).
+ */
+/** Smallest scale used to fit a table in its box: below it the text gets hard to read, so the rest scrolls. */
+const ESCALA_MINIMA = 0.85;
+
+/**
+ * Shrinks the table just enough to fit its box when it is a little wider (e.g. 20 columns on a laptop),
+ * so it shows whole instead of scrolling sideways. Runs after every render (the data changes the width)
+ * and when the box is resized.
+ */
+function useAjusteAncho() {
+  const caja = useRef<HTMLDivElement>(null);
+  const tabla = useRef<HTMLTableElement>(null);
+
+  useLayoutEffect(() => {
+    const c = caja.current;
+    const t = tabla.current;
+    if (!c || !t) return;
+    const ajustar = () => {
+      t.style.zoom = '1'; // measure the natural width
+      const natural = t.getBoundingClientRect().width;
+      if (natural <= c.clientWidth) return;
+      // 1px of room: fractional widths could still round over the edge
+      let escala = Math.max((c.clientWidth - 1) / natural, ESCALA_MINIMA);
+      t.style.zoom = String(escala);
+      // Text does not shrink exactly in proportion (it rounds): correct what is left, at most twice
+      for (let i = 0; i < 2 && escala > ESCALA_MINIMA && c.scrollWidth > c.clientWidth; i++) {
+        escala = Math.max(escala * ((c.clientWidth - 1) / c.scrollWidth), ESCALA_MINIMA);
+        t.style.zoom = String(escala);
+      }
+    };
+    ajustar();
+    // Only a change of width matters: zooming changes the box height, which must not trigger it again
+    let ancho = c.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (c.clientWidth === ancho) return;
+      ancho = c.clientWidth;
+      ajustar();
+    });
+    ro.observe(c);
+    return () => ro.disconnect();
+  });
+
+  return { caja, tabla };
+}
+
+export function GroupedTable({ headRows, cols, rows, footer, onRowClick, activeRow, renderCell, fill = true }: Props) {
   const click = onRowClick;
+  const { caja, tabla } = useAjusteAncho();
 
   return (
-    <div className="overflow-x-auto">
-      <table className="border-collapse bg-white">
-        <thead>
+    <div ref={caja} className="max-h-[calc(100vh-10rem)] overflow-auto">
+      <table ref={tabla} className={`border-separate border-spacing-0 border-l border-t border-slate-400 bg-white ${fill ? 'w-full' : 'mx-auto'}`}>
+        <thead className="sticky top-0 z-20">
           {headRows.map((row, r) => (
             <tr key={r}>
               {row.map((h, i) => (
@@ -73,64 +133,64 @@ export function GroupedTable({ headRows, cols, rows, footer, dif, onRowClick, ac
                   key={i}
                   colSpan={h.colSpan}
                   rowSpan={h.rowSpan}
-                  className={`${cell} text-center font-bold ${h.className}`}
+                  className={`${cabecera} text-center font-bold ${h.className} ${r === 0 && i === 0 ? `${fija} z-30` : ''}`}
                 >
                   {h.label}
                 </th>
               ))}
-              {dif !== undefined && r === 0 && <th rowSpan={headRows.length} className="w-16" />}
             </tr>
           ))}
         </thead>
         <tbody>
-          {rows.map((row, r) => (
-            <tr
-              key={r}
-              onClick={click ? () => click(r) : undefined}
-              onKeyDown={
-                click
-                  ? (e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        click(r);
+          {rows.map((row, r) => {
+            const activa = r === activeRow;
+            return (
+              <tr
+                key={r}
+                onClick={click ? () => click(r) : undefined}
+                onKeyDown={
+                  click
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          click(r);
+                        }
                       }
-                    }
-                  : undefined
-              }
-              tabIndex={click ? 0 : undefined}
-              aria-current={r === activeRow ? 'true' : undefined}
-              className={
-                click
-                  ? `cursor-pointer hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem ${
-                      r === activeRow ? 'bg-sem/10' : ''
-                    }`
-                  : undefined
-              }
-            >
-              {row.map((v, i) => (
-                <td key={i} className={`${cell} ${align(cols[i])} ${weight(cols[i])}`}>
-                  {renderCell?.(r, i, v) ?? show(cols[i], v)}
-                </td>
-              ))}
-              {dif !== undefined && (
-                <td className="px-2 text-sm font-bold">{r === rows.length - 1 ? 'DIF' : ''}</td>
-              )}
-            </tr>
-          ))}
+                    : undefined
+                }
+                tabIndex={click ? 0 : undefined}
+                aria-current={activa ? 'true' : undefined}
+                className={
+                  click
+                    ? `group cursor-pointer hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem ${
+                        activa ? 'bg-sem/10' : ''
+                      }`
+                    : undefined
+                }
+              >
+                {row.map((v, i) => (
+                  <td
+                    key={i}
+                    className={`${cell} ${align(cols[i])} ${weight(cols[i])} ${
+                      // Opaque equivalents of the row colors (bg-sem/10 over white = #eaeef5)
+                      i === 0 ? `${fija} z-10 ${activa ? 'bg-[#eaeef5]' : 'bg-white'} ${click ? 'group-hover:bg-slate-100' : ''}` : ''
+                    }`}
+                  >
+                    {renderCell?.(r, i, v) ?? show(cols[i], v)}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
         </tbody>
         {footer && (
-          <tfoot>
+          <tfoot className="sticky bottom-0 z-20">
             <tr className="bg-slate-100 font-bold">
               {footer.map((v, i) => (
-                <td key={i} className={`${cell} ${align(cols[i])}`}>
-                  {show(i === 0 ? 'text' : cols[i], v)}
+                <td key={i} className={`${cell} ${align(cols[i])} ${i === 0 ? `${fija} z-30 bg-slate-100` : ''}`}>
+                  {show(i === 0 ? 'text' : cols[i], v, true)}
                 </td>
               ))}
-              {dif !== undefined && (
-                <td className="border border-slate-400 bg-dif px-2 py-1 text-right text-sm font-bold tabular-nums">
-                  {fmtMoney(dif)}
-                </td>
-              )}
             </tr>
           </tfoot>
         )}

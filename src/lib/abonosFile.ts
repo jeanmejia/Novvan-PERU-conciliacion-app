@@ -100,7 +100,7 @@ export async function leerArchivoAbonos(file: File, cfg: AbonoConfig): Promise<A
   try {
     wb = XLSX.read(buffer, { type: 'array' });
   } catch {
-    return fail('No se pudo leer el archivo. Verifica que sea un Excel (.xlsx o .xls).');
+    return fail('No pudimos abrir el archivo. Asegúrate de que sea un Excel (.xlsx o .xls).');
   }
   const sheetName = wb.SheetNames.find((n) => norm(n) === 'ABONOS') ?? wb.SheetNames[0];
   const ws = sheetName ? wb.Sheets[sheetName] : undefined;
@@ -117,7 +117,7 @@ export async function leerArchivoAbonos(file: File, cfg: AbonoConfig): Promise<A
 
   if (entityIdx >= 0 && header[entityIdx] !== cfg.columna) {
     const otra = Object.values(ABONOS).find((c) => c.columna === header[entityIdx]);
-    return fail(`Este archivo tiene la columna ${header[entityIdx]}: parece ser de la pestaña "${otra?.pestana}". Súbelo en esa pestaña.`);
+    return fail(`Este archivo tiene la columna ${header[entityIdx]}, así que parece ser de la pestaña "${otra?.pestana}". Súbelo ahí.`);
   }
   const faltan = [
     idx.anio < 0 && 'AÑO',
@@ -128,7 +128,7 @@ export async function leerArchivoAbonos(file: File, cfg: AbonoConfig): Promise<A
     entityIdx < 0 && cfg.columna,
   ].filter(Boolean);
   if (faltan.length) {
-    return fail(`Faltan las columnas ${faltan.join(', ')}. Descarga la plantilla y copia los datos en ella.`);
+    return fail(`Al archivo le faltan las columnas ${faltan.join(', ')}. Te recomendamos descargar la plantilla y pegar ahí los datos.`);
   }
 
   const codigos = new Map(cfg.entidades.map((e) => [e.codigo, e]));
@@ -150,12 +150,12 @@ export async function leerArchivoAbonos(file: File, cfg: AbonoConfig): Promise<A
     const nro = isEmpty(r[idx.nro]) ? '' : String(r[idx.nro]).trim();
 
     const problemas = [
-      (anio === null || anio < 2020 || anio > 2100) && 'año inválido',
-      (semana === null || semana < 1 || semana > 53) && 'semana inválida',
-      !fecha && 'fecha de abono inválida',
-      (importe === null || importe <= 0) && 'importe inválido',
-      !codigos.has(entidad) && (entidad ? `"${entidad}" no es un ${cfg.singular} válido` : `falta el ${cfg.singular}`),
-      nro.length > 50 && 'nro. de operación muy largo',
+      (anio === null || anio < 2020 || anio > 2100) && 'el año no es válido',
+      (semana === null || semana < 1 || semana > 53) && 'la semana no es válida',
+      !fecha && 'la fecha de abono no es válida',
+      (importe === null || importe <= 0) && 'el importe debe ser un número mayor a cero',
+      !codigos.has(entidad) && (entidad ? `"${entidad}" no es un ${cfg.singular} reconocido` : `falta indicar el ${cfg.singular}`),
+      nro.length > 50 && 'el número de operación es demasiado largo (máximo 50 caracteres)',
     ].filter(Boolean);
     if (problemas.length) return error(`Fila ${fila}: ${problemas.join(', ')}.`);
 
@@ -167,15 +167,15 @@ export async function leerArchivoAbonos(file: File, cfg: AbonoConfig): Promise<A
   });
 
   if (errores > MAX_ERRORES) out.errores.push(`… y ${errores - MAX_ERRORES} errores más.`);
-  if (!out.filas.length && !errores) out.errores.push('El archivo no tiene filas de abonos.');
-  if (out.filas.length > MAX_FILAS) out.errores.push(`El archivo tiene ${out.filas.length} filas; el máximo es ${MAX_FILAS}.`);
+  if (!out.filas.length && !errores) out.errores.push('El archivo no tiene abonos registrados.');
+  if (out.filas.length > MAX_FILAS) out.errores.push(`El archivo tiene ${out.filas.length} filas y el máximo permitido es ${MAX_FILAS}.`);
   if (semanas.size > 1) {
     const lista = [...semanas].map((s) => `SEM ${s.split('-')[1]} de ${s.split('-')[0]}`).join(', ');
-    out.errores.push(`El archivo mezcla varias semanas (${lista}). Sube un archivo por semana.`);
+    out.errores.push(`El archivo tiene abonos de varias semanas (${lista}). Sube un archivo por cada semana.`);
   }
   if (semanas.size === 1 && out.anio !== null && out.semana !== null) {
     const monday = isoWeekMonday(out.anio, out.semana);
-    if (semNumber(monday) !== out.semana) out.errores.push(`La semana ${out.semana} no existe en ${out.anio}.`);
+    if (semNumber(monday) !== out.semana) out.errores.push(`El año ${out.anio} no tiene semana ${out.semana}.`);
     else out.monday = monday;
   }
   out.total = round2(out.filas.reduce((a, f) => a + f.importe, 0));

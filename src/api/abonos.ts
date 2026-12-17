@@ -99,6 +99,32 @@ export async function fetchCargaActiva(tipo: AbonoTipo, anio: number, semana: nu
   };
 }
 
+/** Rows of the active upload of a week, in the order of the file, to rebuild it as an Excel file. */
+export interface DetalleCarga {
+  archivo: string;
+  anio: number;
+  semana: number;
+  filas: FilaAbono[];
+}
+
+/** Active upload of a week with its rows, or null if the week has no abonos. */
+export async function fetchDetalleCarga(tipo: AbonoTipo, anio: number, semana: number): Promise<DetalleCarga | null> {
+  const rows = await call<Raw>(`${C}/getDetalleCarga`, { tipo, anio, semana }, { emptyOk: true });
+  if (!rows.length) return null;
+  return {
+    archivo: str(rows[0].NOMBRE_ARCHIVO),
+    anio: num(rows[0].ANIO),
+    semana: num(rows[0].SEMANA),
+    filas: rows.map((r) => ({
+      entidad: str(r.ENTIDAD),
+      fechaabono: str(r.FECHA_ABONO),
+      nrooperacion: str(r.NRO_OPERACION),
+      importe: num(r.IMPORTE),
+      fila: num(r.FILA_EXCEL),
+    })),
+  };
+}
+
 /** One row of the XLS, already validated. */
 export interface FilaAbono {
   entidad: string;

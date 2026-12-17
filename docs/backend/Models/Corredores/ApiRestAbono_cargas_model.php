@@ -66,6 +66,16 @@ class ApiRestAbono_cargas_model extends BaseModel
         ]);
     }
 
+    /** Filas de la carga activa de una semana, en el orden del archivo; [] si la semana no tiene abonos. */
+    public function getDetalleCarga(string $tipo, int $anio, int $semana): array
+    {
+        return $this->ejecutarSp('SP_GET_DETALLE_CARGA', [
+            'ptipo'   => $tipo,
+            'panio'   => $anio,
+            'psemana' => $semana,
+        ]);
+    }
+
     // ---------------------------------------------------------------- Carga
 
     /**
