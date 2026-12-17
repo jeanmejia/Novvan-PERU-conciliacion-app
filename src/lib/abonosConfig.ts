@@ -51,7 +51,7 @@ export const ABONOS: Record<AbonoTipo, AbonoConfig> = {
   },
   RVB: {
     tipo: 'RVB',
-    pestana: 'RV BANCOS',
+    pestana: 'RECARGAS VIRTUALES',
     columna: 'BANCO',
     singular: 'banco',
     plantilla: plantilla('Plantilla_Abonos_RVBancos.xlsx'),

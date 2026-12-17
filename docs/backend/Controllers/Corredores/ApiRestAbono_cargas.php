@@ -72,6 +72,24 @@ class ApiRestAbono_cargas extends BaseController
         });
     }
 
+    /** { tipo, anio, semana } -> filas de la carga activa de la semana (descarga del Excel de abonos) */
+    public function getDetalleCarga(): ResponseInterface
+    {
+        $data = $this->leerJson(['tipo', 'anio', 'semana']);
+        if ($data instanceof ResponseInterface) {
+            return $data;
+        }
+
+        $error = $this->validarTipo($data['tipo'], false) ?? $this->validarSemana($data['anio'], $data['semana']);
+        if ($error !== null) {
+            return $error;
+        }
+
+        return $this->ejecutar('getDetalleCarga', $data, function () use ($data) {
+            return $this->apiModel->getDetalleCarga(strtoupper(trim($data['tipo'])), (int) $data['anio'], (int) $data['semana']);
+        });
+    }
+
     // ---------------------------------------------------------------- Carga
 
     /**

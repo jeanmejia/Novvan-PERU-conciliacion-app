@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+import { useState, type ChangeEvent, type DragEvent } from 'react';
 import {
   anularCarga,
   fetchCargaActiva,
@@ -10,45 +10,105 @@ import {
 } from '../api/abonos';
 import { useAuth } from '../auth/AuthContext';
 import { useWeekData } from '../hooks/useWeekData';
-import type { AbonoConfig } from '../lib/abonosConfig';
+import { ABONOS, type AbonoConfig } from '../lib/abonosConfig';
 import { leerArchivoAbonos, type ArchivoAbonos } from '../lib/abonosFile';
-import { addDays, fmtMoney, fmtShort } from '../lib/utils';
+import { addDays, fmtDay, fmtDayText, fmtMoney, semNumber } from '../lib/utils';
+import { Modal } from './Modal';
+import { useToast } from './Toast';
 import type { ISODate } from '../types';
 
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sem';
 const btnPrimary = `rounded bg-sem px-3 py-1.5 text-sm font-medium text-white hover:bg-sem/90 disabled:cursor-not-allowed disabled:opacity-50 ${focus}`;
 const btnSecondary = `rounded border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 ${focus}`;
+/** Quiet action next to the main one. */
+const btnTexto = `rounded px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 ${focus}`;
 const cell = 'border border-slate-300 px-2 py-1 text-sm whitespace-nowrap';
 
 type Estado =
   | { fase: 'inicio' }
   | { fase: 'leyendo' }
   | { fase: 'revision'; archivo: ArchivoAbonos; activa: CargaActiva | null; guardando?: boolean; error?: string }
-  | { fase: 'listo'; anio: number; semana: number; monday: ISODate; filas: number; monto: number; reemplazo: boolean }
   | { fase: 'error'; msj: string };
 
-interface Props {
-  cfg: AbonoConfig;
+/** Which abonos window is open: the upload (optionally started from a week of the table) or the history. */
+export type VentanaAbonos = { tipo: AbonoTipo; vista: 'subir'; esperada?: ISODate } | { tipo: AbonoTipo; vista: 'historial' };
+
+/** Abonos actions of the current tab, shown in the week bar of the header. */
+export function AccionesAbonos({ cfg, onAbrir }: { cfg: AbonoConfig; onAbrir: (v: VentanaAbonos) => void }) {
+  const chico = 'px-2.5 py-1';
+  return (
+    <div className="flex items-center gap-1.5" role="group" aria-label={`Abonos de ${cfg.pestana}`}>
+      <button type="button" className={`${btnPrimary} ${chico}`} onClick={() => onAbrir({ tipo: cfg.tipo, vista: 'subir' })}>
+        <span aria-hidden="true">⬆</span> Subir abonos
+      </button>
+      <a href={cfg.plantilla} download className={`${btnTexto} ${chico}`}>
+        Plantilla
+      </a>
+      <button type="button" className={`${btnTexto} ${chico}`} onClick={() => onAbrir({ tipo: cfg.tipo, vista: 'historial' })}>
+        Historial
+      </button>
+    </div>
+  );
+}
+
+interface VentanaProps {
+  ventana: VentanaAbonos;
   from: ISODate;
   to: ISODate;
-  /** Called after saving or voiding an upload, to reload the abonos of the tables. */
+  onClose: () => void;
+  /** Called after saving or voiding an upload, to reload the abonos of the tables and the lights. */
   onSaved: () => void;
   /** Moves the week picker to the week of `monday`. */
   onGoToWeek: (monday: ISODate) => void;
 }
 
-/** Upload of the weekly abonos file of one tab: template, preview, replace warning and history. */
-export function UploadAbonos({ cfg, from, to, onSaved, onGoToWeek }: Props) {
+/** The upload or the history of one tab, in a window over the page. */
+export function VentanaAbonosModal({ ventana, from, to, onClose, onSaved, onGoToWeek }: VentanaProps) {
+  const cfg = ABONOS[ventana.tipo];
   const { session } = useAuth();
-  const [estado, setEstado] = useState<Estado>({ fase: 'inicio' });
-  const [verHistorial, setVerHistorial] = useState(false);
-  const [historialKey, setHistorialKey] = useState(0); // remounts the history to reload it
-  const ocupado = estado.fase === 'leyendo' || (estado.fase === 'revision' && estado.guardando);
+  if (ventana.vista === 'historial') {
+    return (
+      <Modal titulo={`Historial de cargas · ${cfg.pestana}`} subtitulo={`${fmtDay(from)} al ${fmtDay(to)}`} onClose={onClose} ancho>
+        <HistorialCargas cfg={cfg} from={from} to={to} usuario={session?.user ?? ''} onChanged={onSaved} />
+      </Modal>
+    );
+  }
+  const e = ventana.esperada;
+  return (
+    <Modal
+      titulo={`Subir abonos · ${cfg.pestana}`}
+      subtitulo={e ? `Para la SEM ${semNumber(e)}: ${fmtDay(e)} al ${fmtDay(addDays(e, 6))}` : undefined}
+      onClose={onClose}
+    >
+      <SubirAbonos cfg={cfg} esperada={e} from={from} to={to} onDone={onClose} onSaved={onSaved} onGoToWeek={onGoToWeek} />
+    </Modal>
+  );
+}
 
-  async function onFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = ''; // the same file can be chosen again
-    if (!file) return;
+/** Upload of the weekly abonos file: drop zone, preview, replace warning and save. */
+function SubirAbonos({
+  cfg,
+  esperada,
+  from,
+  to,
+  onDone,
+  onSaved,
+  onGoToWeek,
+}: {
+  cfg: AbonoConfig;
+  esperada?: ISODate;
+  from: ISODate;
+  to: ISODate;
+  onDone: () => void;
+  onSaved: () => void;
+  onGoToWeek: (monday: ISODate) => void;
+}) {
+  const { session } = useAuth();
+  const toast = useToast();
+  const [estado, setEstado] = useState<Estado>({ fase: 'inicio' });
+  const [encima, setEncima] = useState(false); // a file is being dragged over the drop zone
+
+  async function leer(file: File) {
     setEstado({ fase: 'leyendo' });
     try {
       const archivo = await leerArchivoAbonos(file, cfg);
@@ -57,6 +117,19 @@ export function UploadAbonos({ cfg, from, to, onSaved, onGoToWeek }: Props) {
     } catch (err) {
       setEstado({ fase: 'error', msj: err instanceof Error ? err.message : 'No se pudo leer el archivo.' });
     }
+  }
+
+  function onFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // the same file can be chosen again
+    if (file) leer(file);
+  }
+
+  function onDrop(e: DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    setEncima(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) leer(file);
   }
 
   async function guardar(archivo: ArchivoAbonos, activa: CargaActiva | null) {
@@ -71,98 +144,75 @@ export function UploadAbonos({ cfg, from, to, onSaved, onGoToWeek }: Props) {
         usuario: session?.user ?? '',
         filas: archivo.filas,
       });
-      setEstado({ fase: 'listo', anio: archivo.anio!, semana: archivo.semana!, monday: archivo.monday!, filas: r.filas, monto: r.monto, reemplazo: r.reemplazo });
-      setHistorialKey((k) => k + 1);
       onSaved();
+      onDone();
+      const monday = archivo.monday!;
+      toast(
+        `Abonos de la SEM ${archivo.semana} de ${archivo.anio} guardados: ${r.filas} filas por ${fmtMoney(r.monto)}.` +
+          (r.reemplazo ? ' Reemplazan a los anteriores.' : ''),
+        // The week saved may not be on screen: offer to go there
+        monday < from || monday > to ? { label: `Ir a la SEM ${archivo.semana}`, onClick: () => onGoToWeek(monday) } : undefined,
+      );
     } catch (err) {
       setEstado({ fase: 'revision', archivo, activa, error: err instanceof Error ? err.message : 'No pudimos guardar los abonos. Inténtalo de nuevo.' });
     }
   }
 
-  const cerrar = () => setEstado({ fase: 'inicio' });
+  const otroArchivo = () => setEstado({ fase: 'inicio' });
+
+  if (estado.fase === 'revision') {
+    return (
+      <Revision
+        cfg={cfg}
+        archivo={estado.archivo}
+        activa={estado.activa}
+        esperada={esperada}
+        guardando={!!estado.guardando}
+        error={estado.error}
+        onGuardar={() => guardar(estado.archivo, estado.activa)}
+        onOtro={otroArchivo}
+        onCancelar={onDone}
+      />
+    );
+  }
 
   return (
-    <section className="space-y-3 rounded border border-slate-300 bg-white p-4">
-      <div className="text-center">
-        <h2 className="text-sm font-semibold">Abonos · {cfg.pestana}</h2>
-        <p className="mx-auto mt-1 max-w-3xl text-sm text-slate-600">
-          Sube aquí el Excel con los abonos de la semana. Los verás en la tabla semanal junto a la venta del sistema, para
-          que ubiques rápido cualquier diferencia.
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <label
-          className={`inline-block cursor-pointer rounded bg-sem px-3 py-1.5 text-sm font-medium text-white hover:bg-sem/90 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sem ${
-            ocupado ? 'pointer-events-none opacity-50' : ''
-          }`}
-        >
-          Subir Excel de abonos
-          <input type="file" accept=".xlsx,.xls" onChange={onFile} disabled={ocupado} className="sr-only" />
-        </label>
-        <a href={cfg.plantilla} download className={btnSecondary}>
-          Descargar plantilla
-        </a>
-        <button type="button" className={btnSecondary} aria-expanded={verHistorial} onClick={() => setVerHistorial((v) => !v)}>
-          {verHistorial ? 'Ocultar historial' : 'Ver historial de cargas'}
-        </button>
-      </div>
-
-      {estado.fase === 'leyendo' && (
-        <p role="status" className="text-center text-sm text-slate-600">
-          Revisando el archivo…
-        </p>
-      )}
+    <div className="space-y-3">
+      <label
+        onDragOver={(e) => {
+          e.preventDefault();
+          setEncima(true);
+        }}
+        onDragLeave={() => setEncima(false)}
+        onDrop={onDrop}
+        className={`flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed px-6 py-10 text-center focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sem ${
+          encima ? 'border-sem bg-sem/5' : 'border-slate-300 hover:border-sem hover:bg-slate-50'
+        } ${estado.fase === 'leyendo' ? 'pointer-events-none opacity-60' : ''}`}
+      >
+        <span aria-hidden="true" className="text-2xl text-sem">
+          ⬆
+        </span>
+        <span className="text-sm font-medium">
+          {estado.fase === 'leyendo' ? 'Revisando el archivo…' : 'Arrastra aquí el Excel de abonos o haz clic para elegirlo'}
+        </span>
+        <span className="text-xs text-slate-500">Archivos .xlsx o .xls, con el formato de la plantilla.</span>
+        <input type="file" accept=".xlsx,.xls" onChange={onFile} disabled={estado.fase === 'leyendo'} className="sr-only" />
+      </label>
 
       {estado.fase === 'error' && (
-        <div role="alert" className="flex flex-wrap items-center justify-center gap-3 text-sm text-red-700">
-          <span>{estado.msj}</span>
-          <button type="button" className={btnSecondary} onClick={cerrar}>
-            Cerrar
-          </button>
-        </div>
+        <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+          {estado.msj}
+        </p>
       )}
 
-      {estado.fase === 'revision' && (
-        <Revision
-          cfg={cfg}
-          archivo={estado.archivo}
-          activa={estado.activa}
-          guardando={!!estado.guardando}
-          error={estado.error}
-          onGuardar={() => guardar(estado.archivo, estado.activa)}
-          onCancelar={cerrar}
-        />
-      )}
-
-      {estado.fase === 'listo' && (
-        <div role="status" className="flex flex-wrap items-center justify-center gap-3 rounded border border-green-300 bg-green-50 p-3 text-sm text-green-800">
-          <span>
-            ¡Listo! Se guardaron los abonos de la SEM {estado.semana} de {estado.anio}: {estado.filas} filas por un total de{' '}
-            {fmtMoney(estado.monto)}.{estado.reemplazo ? ' Reemplazan a los que estaban cargados antes.' : ''}
-          </span>
-          {(estado.monday < from || estado.monday > to) && (
-            <button type="button" className={btnSecondary} onClick={() => onGoToWeek(estado.monday)}>
-              Ir a la SEM {estado.semana}
-            </button>
-          )}
-          <button type="button" className={btnSecondary} onClick={cerrar}>
-            Cerrar
-          </button>
-        </div>
-      )}
-
-      {verHistorial && (
-        <HistorialCargas
-          key={historialKey}
-          cfg={cfg}
-          from={from}
-          to={to}
-          usuario={session?.user ?? ''}
-          onChanged={onSaved}
-        />
-      )}
-    </section>
+      <p className="text-center text-xs text-slate-600">
+        ¿No tienes el formato?{' '}
+        <a href={cfg.plantilla} download className="font-medium text-sem underline">
+          Descarga la plantilla
+        </a>
+        . Al guardar, los abonos aparecen en la tabla semanal junto a la venta del sistema.
+      </p>
+    </div>
   );
 }
 
@@ -170,35 +220,49 @@ function Revision({
   cfg,
   archivo,
   activa,
+  esperada,
   guardando,
   error,
   onGuardar,
+  onOtro,
   onCancelar,
 }: {
   cfg: AbonoConfig;
   archivo: ArchivoAbonos;
   activa: CargaActiva | null;
+  /** Week the upload was started from (the "Subir" link of the table), if any. */
+  esperada?: ISODate;
   guardando: boolean;
   error?: string;
   onGuardar: () => void;
+  /** Back to the drop zone to choose another file. */
+  onOtro: () => void;
   onCancelar: () => void;
 }) {
   const conErrores = archivo.errores.length > 0;
   const repetido = !conErrores && activa !== null && activa.hash === archivo.hash;
   const puedeGuardar = !conErrores && !repetido;
   const filasPor = (codigo: string) => archivo.filas.filter((f) => f.entidad === codigo).length;
+  const otraSemana = !conErrores && esperada && archivo.monday && archivo.monday !== esperada;
 
   return (
-    <div className="space-y-3 rounded border border-slate-300 bg-slate-50 p-3">
+    <div className="space-y-3">
       <div>
         <h3 className="text-sm font-semibold">Vista previa de {archivo.nombre}</h3>
         {archivo.monday && (
           <p className="text-sm text-slate-700">
-            SEM {archivo.semana} de {archivo.anio} · {fmtShort(archivo.monday)} al {fmtShort(addDays(archivo.monday, 6))} ·{' '}
+            SEM {archivo.semana} de {archivo.anio} · {fmtDay(archivo.monday)} al {fmtDay(addDays(archivo.monday, 6))} ·{' '}
             {archivo.filas.length} filas · Total {fmtMoney(archivo.total)}
           </p>
         )}
       </div>
+
+      {otraSemana && (
+        <div role="status" className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Ojo: abriste la subida desde la SEM {semNumber(esperada!)}, pero el archivo es de la SEM {archivo.semana}. Si lo
+          guardas, quedará en la SEM {archivo.semana}.
+        </div>
+      )}
 
       {conErrores && (
         <div role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
@@ -213,7 +277,7 @@ function Revision({
 
       {repetido && activa && (
         <div role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-          Este archivo ya se subió para la SEM {archivo.semana} (lo cargó {activa.usuario} el {activa.fechaCarga}), así que no
+          Este archivo ya se subió para la SEM {archivo.semana} (lo cargó {activa.usuario} el {fmtDayText(activa.fechaCarga)}), así que no
           hay nada nuevo que guardar.
         </div>
       )}
@@ -221,13 +285,13 @@ function Revision({
       {puedeGuardar && activa && (
         <div role="status" className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           Ojo: la SEM {archivo.semana} ya tiene abonos cargados (<b>{activa.archivo}</b>, subido por {activa.usuario} el{' '}
-          {activa.fechaCarga}, por {fmtMoney(activa.monto)}). Si continúas, <b>se reemplazarán</b> por los de este archivo; la
+          {fmtDayText(activa.fechaCarga)}, por {fmtMoney(activa.monto)}). Si continúas, <b>se reemplazarán</b> por los de este archivo; la
           carga anterior se conservará en el historial.
         </div>
       )}
 
       {!conErrores && (
-        <table className="border-collapse bg-white">
+        <table className="mx-auto border-collapse bg-white">
           <thead>
             <tr className="bg-slate-100">
               <th className={`${cell} text-left`}>{cfg.columna}</th>
@@ -260,15 +324,18 @@ function Revision({
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
+        <button type="button" className={btnSecondary} disabled={guardando} onClick={onOtro}>
+          Elegir otro archivo
+        </button>
+        <button type="button" className={btnSecondary} disabled={guardando} onClick={onCancelar}>
+          Cancelar
+        </button>
         {puedeGuardar && (
           <button type="button" className={btnPrimary} disabled={guardando} onClick={onGuardar}>
             {guardando ? 'Guardando…' : activa ? 'Reemplazar abonos' : 'Guardar abonos'}
           </button>
         )}
-        <button type="button" className={btnSecondary} disabled={guardando} onClick={onCancelar}>
-          {puedeGuardar ? 'Cancelar' : 'Cerrar'}
-        </button>
       </div>
     </div>
   );
@@ -301,6 +368,7 @@ function HistorialCargas({
   onChanged: () => void;
 }) {
   const { data, loading, error, retry } = useWeekData(HISTORIAL[cfg.tipo], from, to);
+  const toast = useToast();
   const [anular, setAnular] = useState<{ id: number; motivo: string; enviando?: boolean; error?: string } | null>(null);
 
   async function confirmarAnulacion() {
@@ -308,9 +376,11 @@ function HistorialCargas({
     setAnular({ ...anular, enviando: true, error: undefined });
     try {
       await anularCarga(anular.id, usuario, anular.motivo.trim());
+      const carga = data.find((c) => c.id === anular.id);
       setAnular(null);
       retry();
       onChanged();
+      toast(carga ? `Se anuló la carga de la SEM ${carga.semana}. La semana quedó sin abonos.` : 'Se anuló la carga.');
     } catch (err) {
       setAnular({ ...anular, enviando: false, error: err instanceof Error ? err.message : 'No pudimos anular la carga. Inténtalo de nuevo.' });
     }
@@ -318,9 +388,6 @@ function HistorialCargas({
 
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-semibold">
-        Historial de cargas · {fmtShort(from)} al {fmtShort(to)}
-      </h3>
       {loading && (
         <p role="status" className="text-sm text-slate-600">
           Cargando el historial…
@@ -393,13 +460,13 @@ function HistorialFila({
         </td>
         <td className={cell}>{c.archivo}</td>
         <td className={cell}>{c.usuario}</td>
-        <td className={`${cell} text-center tabular-nums`}>{c.fechaCarga}</td>
+        <td className={`${cell} text-center tabular-nums`}>{fmtDayText(c.fechaCarga)}</td>
         <td className={`${cell} text-center tabular-nums`}>{c.filas}</td>
         <td className={`${cell} text-right tabular-nums`}>{fmtMoney(c.monto)}</td>
         <td className={`${cell} text-center`}>
           <span
             className={`rounded px-2 py-0.5 text-xs font-semibold ${ESTADO_CLASE[c.estado]}`}
-            title={c.estado === 'ANULADA' ? `Anulada por ${c.usuarioAnula} el ${c.fechaAnula}: ${c.motivoAnula}` : undefined}
+            title={c.estado === 'ANULADA' ? `Anulada por ${c.usuarioAnula} el ${fmtDayText(c.fechaAnula)}: ${c.motivoAnula}` : undefined}
           >
             {c.estado}
           </span>

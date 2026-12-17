@@ -1,50 +1,80 @@
-import { useState, type ReactNode } from 'react';
-import { addDays, fmtShort, semNumber } from '../lib/utils';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { addDays, fmtDay, semNumber, todayISO, weekStart } from '../lib/utils';
 import type { ISODate } from '../types';
 import { GroupedTable, totalsRow, type Cell, type ColKind, type HeadCell } from './GroupedTable';
 
-/** Columns shown only in the weekly table, after the data columns (e.g. ABONOS and DIFERENCIA). */
-export interface WeekExtra {
-  /** One header per column; they span every header row. */
-  head: HeadCell[];
-  cols: ColKind[];
-  /** Values of the week starting on `monday`. */
-  cells: (monday: ISODate) => Cell[];
-  /** Custom content of an extra cell; undefined = default formatting. */
-  render?: (monday: ISODate, extraIndex: number, value: Cell) => ReactNode | undefined;
+/** View of the week detail panel: the days, or the extra view (e.g. the breakdown per operator). */
+export type VistaDetalle = 'dia' | 'extra';
+
+/** Second tab of the week detail, next to "POR DÍA" (e.g. the breakdown per operator). */
+export interface DetalleExtra {
+  label: string;
+  render: (monday: ISODate) => ReactNode;
 }
 
 interface Props {
   from: ISODate; // Monday of the oldest week
   to: ISODate; // Sunday of the newest week
-  /** Header rows of the data columns only: SEM/DEL/AL and FECHA are added here. */
+  /** Header rows of the data columns only: SEM, DEL / AL and FECHA are added here. */
   head: HeadCell[][];
   /** Kinds of the data columns only. */
   cols: ColKind[];
   /** Data cells of one day; null where there is no data. */
   cellsFor: (fecha: ISODate) => Cell[];
-  /** Class of the SEM/DEL/AL and FECHA headers. */
+  /** Class of the SEM, DEL / AL and FECHA headers. */
   leadClass?: string;
   /** True when the period has no data at all: shows a message instead of the tables. */
   empty?: boolean;
-  weekExtra?: WeekExtra;
-  /** Content between the weekly table and the day detail. */
+  detalleExtra?: DetalleExtra;
+  /** State badge shown next to the week number (e.g. ✓ cuadra, ✕ falta abonar). */
+  marcaSemana?: (monday: ISODate) => ReactNode;
+  /**
+   * Content above the weekly table (the indicators), for the week opened in the table
+   * or, while none is open, the week searched (the newest one).
+   */
+  beforeWeeks?: (monday: ISODate) => ReactNode;
+  /** Content between the weekly table and the week detail. */
   afterWeeks?: ReactNode;
 }
 
-const LEAD = 3; // SEM, DEL, AL
+/** Marks the week that has not ended yet: its totals are still partial. */
+function EnCurso() {
+  return (
+    <span
+      className="ml-1.5 inline-block rounded-full bg-amber-100 px-1.5 py-px align-middle text-[10px] font-semibold text-amber-800"
+      title="La semana todavía no termina: sus montos son parciales."
+    >
+      EN CURSO
+    </span>
+  );
+}
 
-/** Weekly table plus the day-by-day detail of the week the user opens (same as Resumen). */
-export function WeeklyTables({ from, to, head, cols, cellsFor, leadClass = 'bg-white text-slate-900', empty, weekExtra, afterWeeks }: Props) {
-  const [selected, setSelected] = useState<ISODate | null>(null); // Monday of the week opened
+/**
+ * Weekly table plus one detail panel for the week the user opens, with the days and,
+ * when detalleExtra is given, a second tab (e.g. the breakdown per operator).
+ */
+export function WeeklyTables({ from, to, head, cols, cellsFor, leadClass = 'bg-white text-slate-900', empty, detalleExtra, marcaSemana, beforeWeeks, afterWeeks }: Props) {
+  // Week opened and its view; null = closed (with a single week the detail opens by itself)
+  const [sel, setSel] = useState<{ monday: ISODate; vista: VistaDetalle } | null>(null);
+  const detalleRef = useRef<HTMLElement>(null);
+
+  // Opening a week brings its detail into view when it opens below the visible area (long tables)
+  useEffect(() => {
+    const el = detalleRef.current;
+    if (!sel || !el) return;
+    if (el.getBoundingClientRect().top > window.innerHeight - 120) {
+      const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' });
+    }
+  }, [sel?.monday]); // only when another week opens, not when the view changes
   if (empty) return <p className="text-sm text-slate-600">No hay información para las semanas seleccionadas.</p>;
 
   const span = (h: HeadCell): HeadCell => ({ ...h, rowSpan: head.length });
   const lead = (label: string) => span({ label, className: leadClass });
-  const extraHead = (weekExtra?.head ?? []).map(span);
-  const weekHead = [[lead('SEM'), lead('DEL'), lead('AL'), ...head[0], ...extraHead], ...head.slice(1)];
+  // DEL and AL share one column, one date under the other: it keeps the wide tables (up to 20 columns) inside the page
+  const weekHead = [[lead('SEM'), lead('DEL / AL'), ...head[0]], ...head.slice(1)];
   const dayHead = [[lead('FECHA'), ...head[0]], ...head.slice(1)];
-  const weekCols: ColKind[] = ['text', 'shortDate', 'shortDate', ...cols, ...(weekExtra?.cols ?? [])];
+  const weekCols: ColKind[] = ['text', 'shortDate', ...cols];
   const dayCols: ColKind[] = ['date', ...cols];
 
   const weeks: { del: ISODate; al: ISODate; days: Cell[][]; row: Cell[] }[] = [];
@@ -52,37 +82,91 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, leadClass = 'bg-w
     const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((f) => [f, ...cellsFor(f)]);
     // A week's values are the sums of its days (the label slot is dropped)
     const sums = totalsRow('', days, dayCols).slice(1);
-    const extra = weekExtra?.cells(monday) ?? [];
-    weeks.push({ del: monday, al: addDays(monday, 6), days, row: [String(semNumber(monday)), monday, addDays(monday, 6), ...sums, ...extra] });
+    weeks.push({ del: monday, al: addDays(monday, 6), days, row: [String(semNumber(monday)), monday, ...sums] });
   }
 
-  // With a single week the detail opens by itself; with several, the user picks one
-  const week = weeks.find((w) => w.del === selected) ?? (weeks.length === 1 ? weeks[0] : undefined);
+  const unica = weeks.length === 1;
+  const week = weeks.find((w) => w.del === sel?.monday) ?? (unica ? weeks[0] : undefined);
+  const extra = detalleExtra;
+  const vista: VistaDetalle = extra && sel?.vista === 'extra' && week?.del === sel.monday ? 'extra' : 'dia';
+  const abrir = (monday: ISODate, v: VistaDetalle) => setSel({ monday, vista: v });
   const weekRows = weeks.map((w) => w.row);
-  const firstExtra = LEAD + cols.length;
-  const render = weekExtra?.render;
+  const current = weekStart(todayISO()); // Monday of the week in progress
+  const tab = (activa: boolean) =>
+    `border-b-2 px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem ${
+      activa ? 'border-sem text-sem' : 'border-transparent text-slate-600 hover:text-slate-900'
+    }`;
+
+  // Week of the indicators: the one opened in the table, else the one searched (the newest)
+  const elegida = week?.del ?? weeks[weeks.length - 1].del;
 
   return (
     <div className="space-y-5">
-      <section className="space-y-3">
-        <p className="text-center text-sm text-slate-600">Haz clic en una semana para ver su detalle por día.</p>
+      {beforeWeeks?.(elegida)}
+      <section className="space-y-2">
+        <p className="text-center text-xs text-slate-600">
+          {!unica && 'Haz clic en una semana para ver su detalle. '}Montos en soles (S/).
+        </p>
         <GroupedTable
           headRows={weekHead}
           cols={weekCols}
           rows={weekRows}
           footer={weekRows.length > 1 ? totalsRow('Total', weekRows, weekCols) : undefined}
-          onRowClick={(i) => setSelected(weeks[i].del)}
+          // Changing week keeps the view the user was on
+          onRowClick={(i) => abrir(weeks[i].del, vista)}
           activeRow={week ? weeks.indexOf(week) : undefined}
-          renderCell={render ? (r, c, v) => (c >= firstExtra ? render(weeks[r].del, c - firstExtra, v) : undefined) : undefined}
+          renderCell={(r, c, v) => {
+            const monday = weeks[r].del;
+            if (c === 1) {
+              return (
+                <>
+                  <span className="block">{fmtDay(monday)}</span>
+                  <span className="block text-slate-500">{fmtDay(weeks[r].al)}</span>
+                </>
+              );
+            }
+            if (c !== 0) return undefined;
+            // The week in progress already says EN CURSO: no badge for it
+            return monday === current ? <>{v}<EnCurso /></> : <>{v}{marcaSemana?.(monday)}</>;
+          }}
         />
       </section>
       {afterWeeks}
       {week && (
-        <section className="space-y-3">
-          <h2 className="text-center text-sm font-semibold">
-            DETALLE POR DÍA · SEM {semNumber(week.del)}: {fmtShort(week.del)} AL {fmtShort(week.al)}
-          </h2>
-          <GroupedTable headRows={dayHead} cols={dayCols} rows={week.days} footer={totalsRow('Total semana', week.days, dayCols)} />
+        // scroll-mt: room for the fixed page header when scrolled into view
+        <section ref={detalleRef} className="scroll-mt-44 space-y-3 rounded border border-slate-300 bg-white p-3" aria-label="Detalle de la semana">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200">
+            <h2 className="text-sm font-semibold">
+              DETALLE · SEM {semNumber(week.del)}: {fmtDay(week.del)} AL {fmtDay(week.al)}
+              {week.del === current && <EnCurso />}
+            </h2>
+            <div className="flex items-center gap-2">
+              {extra && (
+                <div role="tablist" aria-label="Vista del detalle" className="flex">
+                  <button type="button" role="tab" aria-selected={vista === 'dia'} className={tab(vista === 'dia')} onClick={() => abrir(week.del, 'dia')}>
+                    POR DÍA
+                  </button>
+                  <button type="button" role="tab" aria-selected={vista === 'extra'} className={tab(vista === 'extra')} onClick={() => abrir(week.del, 'extra')}>
+                    {extra.label}
+                  </button>
+                </div>
+              )}
+              {!unica && (
+                <button
+                  type="button"
+                  onClick={() => setSel(null)}
+                  className="mb-1 rounded border border-slate-300 bg-white px-2.5 py-0.5 text-sm hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem"
+                >
+                  Cerrar
+                </button>
+              )}
+            </div>
+          </div>
+          {vista === 'extra' && extra ? (
+            extra.render(week.del)
+          ) : (
+            <GroupedTable headRows={dayHead} cols={dayCols} rows={week.days} footer={totalsRow('Total semana', week.days, dayCols)} />
+          )}
         </section>
       )}
     </div>
