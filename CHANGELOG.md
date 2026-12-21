@@ -20,6 +20,10 @@ En el login, debajo de la versión, aparece el **build**: cantidad de commits, i
 
 ## [Sin publicar]
 
+### Nuevo
+
+- Después de iniciar sesión se elige el sistema: **Abonos Corredores Complementarios** abre las pestañas de siempre; **Abonos COSAC** muestra una página en construcción. Para volver a la selección está **Cambiar de sistema** en el menú del usuario.
+
 ### Cambios
 
 - Las semanas se numeran como en el negocio: la SEM 1 empieza el primer lunes del año (en 2026, del 05/01 al 11/01). Antes se usaba la semana ISO, con lo que en 2026 cada semana tenía un número más. Los días del 01/01 al 04/01/2026 son la SEM 52 de 2025.

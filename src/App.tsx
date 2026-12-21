@@ -54,7 +54,7 @@ function leerVista(): Vista {
   }
 }
 
-export default function App() {
+export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }) {
   const [vista, setVista] = useState(leerVista);
   const { tab, day, weeks } = vista;
   useEffect(() => {
@@ -116,6 +116,16 @@ export default function App() {
                   <p className="truncate border-b border-slate-100 px-3 py-2 text-slate-500">
                     Sesión de <span className="font-semibold text-slate-900">{usuario}</span>
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cerrar();
+                      onCambiarModulo();
+                    }}
+                    className="block w-full px-3 py-2 text-left hover:bg-slate-50 focus-visible:bg-slate-100 focus-visible:outline-none"
+                  >
+                    Cambiar de sistema
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
