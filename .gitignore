@@ -26,8 +26,8 @@ dist-ssr
 # TypeScript build info
 *.tsbuildinfo
 
-# Script de Oracle (solo local)
-docs/db/abonos_oracle11g.sql
+# Scripts de Oracle (solo local)
+docs/db/*.sql
 
 # Temporary file Vite writes next to its config while loading it
 vite.config.*.timestamp-*

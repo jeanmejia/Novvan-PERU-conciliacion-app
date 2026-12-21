@@ -1,7 +1,7 @@
 import type { FilaAbono } from '../api/abonos';
 import { ABONOS, type AbonoConfig } from './abonosConfig';
 import { sha256Hex } from './sha256';
-import { isoWeekMonday, round2, semNumber } from './utils';
+import { lunesSemana, round2, semNumber } from './utils';
 import type { ISODate } from '../types';
 
 export const MAX_FILAS = 5000;
@@ -174,7 +174,7 @@ export async function leerArchivoAbonos(file: File, cfg: AbonoConfig): Promise<A
     out.errores.push(`El archivo tiene abonos de varias semanas (${lista}). Sube un archivo por cada semana.`);
   }
   if (semanas.size === 1 && out.anio !== null && out.semana !== null) {
-    const monday = isoWeekMonday(out.anio, out.semana);
+    const monday = lunesSemana(out.anio, out.semana);
     if (semNumber(monday) !== out.semana) out.errores.push(`El año ${out.anio} no tiene semana ${out.semana}.`);
     else out.monday = monday;
   }
