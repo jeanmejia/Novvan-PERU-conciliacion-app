@@ -1,5 +1,5 @@
 import type { ISODate } from '../types';
-import { addDays, fmtDay, fmtShort, isoWeekMonday, isoWeeksInYear, isoYear, semNumber, todayISO, weekRange, weekStart } from '../lib/utils';
+import { addDays, fmtDay, fmtShort, lunesSemana, semanasDelAnio, anioSemana, semNumber, todayISO, weekRange, weekStart } from '../lib/utils';
 import { Desplegable } from './Desplegable';
 
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem';
@@ -21,12 +21,12 @@ interface Props {
 }
 
 /** "48" or "52/2025" when the range crosses years. */
-const semLabel = (iso: ISODate, conAnio: boolean) => `${semNumber(iso)}${conAnio ? `/${isoYear(iso)}` : ''}`;
+const semLabel = (iso: ISODate, conAnio: boolean) => `${semNumber(iso)}${conAnio ? `/${anioSemana(iso)}` : ''}`;
 
 /** "SEM 48" or "SEM 45 – 48" of the weeks shown. */
 export function semanasTexto(day: ISODate, weeks: number) {
   const { from, to } = weekRange(day, weeks);
-  const cruzaAnio = isoYear(from) !== isoYear(to);
+  const cruzaAnio = anioSemana(from) !== anioSemana(to);
   const a = semLabel(from, cruzaAnio);
   const b = semLabel(to, cruzaAnio);
   return `SEM ${a === b ? a : `${a} – ${b}`}`;
@@ -51,19 +51,19 @@ export function WeekPicker({ day, onChange, weeks, onWeeksChange }: Props) {
   const isLatest = weekStart(day) >= weekStart(today); // already in the current week
   const pick = (d: ISODate) => onChange(d > today ? today : d); // never past today
 
-  const anio = isoYear(day);
+  const anio = anioSemana(day);
   const semana = semNumber(day);
-  const anioActual = isoYear(today);
+  const anioActual = anioSemana(today);
   const primero = Math.min(PRIMER_ANIO, anio, anioActual); // includes the chosen year if ‹ went back further
   const anios = Array.from({ length: anioActual - primero + 1 }, (_, i) => primero + i);
   // Weeks of the chosen year up to the current one (no future weeks)
-  const ultimaSemana = anio === anioActual ? semNumber(today) : isoWeeksInYear(anio);
+  const ultimaSemana = anio === anioActual ? semNumber(today) : semanasDelAnio(anio);
   const semanas = Array.from({ length: ultimaSemana }, (_, i) => i + 1);
 
   /** Same week number in the new year, or its last available week. */
   const cambiarAnio = (y: number) => {
-    const max = y === anioActual ? semNumber(today) : isoWeeksInYear(y);
-    pick(isoWeekMonday(y, Math.min(semana, max)));
+    const max = y === anioActual ? semNumber(today) : semanasDelAnio(y);
+    pick(lunesSemana(y, Math.min(semana, max)));
   };
 
   const rango = `${fmtDay(from)} al ${fmtDay(to)}`;
@@ -96,9 +96,9 @@ export function WeekPicker({ day, onChange, weeks, onWeeksChange }: Props) {
             <div className="grid grid-cols-[1fr_5.5rem] gap-2">
               <label>
                 <span className={etiqueta}>Semana</span>
-                <select value={semana} onChange={(e) => pick(isoWeekMonday(anio, Number(e.target.value)))} className={`${field} mt-1`}>
+                <select value={semana} onChange={(e) => pick(lunesSemana(anio, Number(e.target.value)))} className={`${field} mt-1`}>
                   {semanas.map((s) => {
-                    const lunes = isoWeekMonday(anio, s);
+                    const lunes = lunesSemana(anio, s);
                     return (
                       <option key={s} value={s}>
                         SEM {s} · {fmtShort(lunes).slice(0, 5)} al {fmtShort(addDays(lunes, 6)).slice(0, 5)}

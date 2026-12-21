@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fetchDetalleCarga, type AbonoTipo } from '../api/abonos';
 import { ABONOS } from '../lib/abonosConfig';
 import { generarExcelAbonos, nombreDescarga } from '../lib/abonosExcel';
-import { isoYear, semNumber } from '../lib/utils';
+import { anioSemana, semNumber } from '../lib/utils';
 import type { ISODate } from '../types';
 
 function guardar(blob: Blob, nombre: string) {
@@ -25,7 +25,7 @@ export function DescargarAbonos({ tipo, monday }: { tipo: AbonoTipo; monday: ISO
     setEstado({ bajando: true });
     try {
       const cfg = ABONOS[tipo];
-      const detalle = await fetchDetalleCarga(tipo, isoYear(monday), sem);
+      const detalle = await fetchDetalleCarga(tipo, anioSemana(monday), sem);
       if (!detalle) throw new Error(`La SEM ${sem} ya no tiene abonos cargados.`);
       guardar(await generarExcelAbonos(cfg, detalle), nombreDescarga(cfg, detalle));
       setEstado({ bajando: false });

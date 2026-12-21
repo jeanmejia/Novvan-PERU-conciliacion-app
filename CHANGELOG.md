@@ -18,6 +18,18 @@ La versión se escribe solo en `package.json`. Para publicar una:
 
 En el login, debajo de la versión, aparece el **build**: cantidad de commits, identificador del commit y fecha de compilación (por ejemplo `Build 12 · a1b2c3d · 17/12/2026`). Si el identificador lleva **+**, se compiló con cambios sin commit; eso no debería verse en producción.
 
+## [Sin publicar]
+
+### Cambios
+
+- Las semanas se numeran como en el negocio: la SEM 1 empieza el primer lunes del año (en 2026, del 05/01 al 11/01). Antes se usaba la semana ISO, con lo que en 2026 cada semana tenía un número más. Los días del 01/01 al 04/01/2026 son la SEM 52 de 2025.
+- Los abonos ya subidos conservan sus fechas y cambian de número: lo que se cargó como "Semana 48" (abonos del 24/11 al 27/11) ahora es la SEM 47. Los archivos nuevos deben usar la numeración nueva.
+- Las instrucciones de las plantillas de abonos explican la numeración.
+
+### Correcciones
+
+- Recargas Virtuales: las cantidades TAP y NO TAP de cada banco salían iguales, porque se contaban todas las operaciones del banco. Los montos estaban bien.
+
 ## [0.2.0] - 2026-12-17
 
 ### Nuevo

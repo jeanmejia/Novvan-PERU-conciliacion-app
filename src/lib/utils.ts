@@ -21,20 +21,30 @@ export function weekStart(iso: ISODate): ISODate {
 export const weekDates = (iso: ISODate): ISODate[] =>
   Array.from({ length: 7 }, (_, i) => addDays(weekStart(iso), i));
 
-/**
- * Número de semana (SEM). La semana 1 empieza el primer lunes del año:
- * así SEM 22 = 01–07 jun 2026, como en Formato_CC.xlsx (no es semana ISO).
+/*
+ * Week numbers (SEM). Week 1 starts on the first Monday of the year and a week belongs to the year
+ * of its Monday: SEM 1 of 2026 = 05/01–11/01/2026, and 01/01–04/01/2026 are SEM 52 of 2025.
+ * This is not the ISO week. PKG_CONCILIACION_CC (F_SEMANA_CC, F_ABONO_LUNES) uses the same rule.
  */
-/** SEM = ISO 8601 week number (same as the SEMANA field returned by the APIs). */
+
+/** Monday of week 1 of `year`: the Monday on or before January 7 is always the first one. */
+const primerLunes = (year: number): ISODate => weekStart(`${year}-01-07`);
+
+/** Year a week belongs to: the year of its Monday. */
+export const anioSemana = (iso: ISODate): number => fromISO(weekStart(iso)).getUTCFullYear();
+
+/** Week number (SEM) of a day. */
 export function semNumber(iso: ISODate): number {
-  const thursday = addDays(weekStart(iso), 3); // the ISO week belongs to the year of its Thursday
-  const jan1 = `${fromISO(thursday).getUTCFullYear()}-01-01`;
-  return (
-    Math.floor(
-      (fromISO(thursday).getTime() - fromISO(jan1).getTime()) / (7 * DAY),
-    ) + 1
-  );
+  const lunes = weekStart(iso);
+  const desde = primerLunes(anioSemana(lunes));
+  return Math.round((fromISO(lunes).getTime() - fromISO(desde).getTime()) / (7 * DAY)) + 1;
 }
+
+/** Monday of week `week` of `year`. Past the last week it falls in the next year. */
+export const lunesSemana = (year: number, week: number): ISODate => addDays(primerLunes(year), (week - 1) * 7);
+
+/** 52 or 53: the weeks whose Monday falls in `year`. */
+export const semanasDelAnio = (year: number): number => semNumber(addDays(primerLunes(year + 1), -7));
 
 export const fmtShort = (iso: ISODate) => {
   const [y, m, d] = iso.split("-");
@@ -67,12 +77,3 @@ export function weekRange(day: ISODate, weeks: number): { from: ISODate; to: ISO
   return { from: addDays(to, -(weeks * 7 - 1)), to };
 }
 
-/** Monday of ISO week `week` of `year` (January 4 always falls in week 1). */
-export const isoWeekMonday = (year: number, week: number): ISODate =>
-  addDays(weekStart(`${year}-01-04`), (week - 1) * 7);
-
-/** ISO year of a day: the year of the Thursday of its week (29/12/2025 belongs to 2026). */
-export const isoYear = (iso: ISODate): number => fromISO(addDays(weekStart(iso), 3)).getUTCFullYear();
-
-/** 52 or 53: December 28 always falls in the last ISO week of its year. */
-export const isoWeeksInYear = (year: number): number => semNumber(`${year}-12-28`);

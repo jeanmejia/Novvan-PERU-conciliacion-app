@@ -31,7 +31,8 @@ _Avoid_: Empresa, cliente
 
 **Semana**:
 Periodo de lunes a domingo, identificado por su número de semana del año (SEM). Es la unidad en que se concilia: los **Abonos** se comparan por semana, no por día.
-_Avoid_: Periodo, corte
+La SEM 1 empieza el primer lunes del año y cada semana pertenece al año de su lunes: la SEM 1 de 2026 va del 05/01 al 11/01, y del 01/01 al 04/01/2026 es la SEM 52 de 2025. No es la semana ISO. Un año tiene 52 o 53 semanas.
+_Avoid_: Periodo, corte, semana ISO
 
 **Semana en curso**:
 La **Semana** que todavía no termina; su venta y sus **Abonos** son parciales, así que una **Diferencia** en ella no se considera un problema.
