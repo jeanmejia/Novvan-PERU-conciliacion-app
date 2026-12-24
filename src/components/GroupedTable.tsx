@@ -5,8 +5,9 @@ export type Cell = number | string | null;
 /**
  * `total` is a money total shown with "S/" (e.g. ABONOS); `moneyBold` too, in bold (TOTAL SISTEMA).
  * `diff` is a money amount drawn with its own cell (see renderCell).
+ * `pct` is a percentage (84.2 -> "84%"); it is not added up in the totals (see WeeklyTables.completar).
  */
-export type ColKind = 'date' | 'shortDate' | 'text' | 'qty' | 'money' | 'moneyBold' | 'total' | 'diff';
+export type ColKind = 'date' | 'shortDate' | 'text' | 'qty' | 'money' | 'moneyBold' | 'total' | 'diff' | 'pct';
 export interface HeadCell {
   label: string;
   className: string; // fondo + color de texto
@@ -26,9 +27,10 @@ const isAmount = (k: ColKind) => k === 'qty' || isMoney(k);
 
 /** `enTotal`: the cell is in the totals row, so a money amount carries "S/". */
 function show(kind: ColKind, v: Cell, enTotal = false): ReactNode {
-  if (v === null) return isAmount(kind) ? '-' : '';
+  if (v === null) return isAmount(kind) || kind === 'pct' ? '-' : '';
   if (typeof v === 'string') return kind === 'date' || kind === 'shortDate' ? fmtDay(v) : v;
   if (kind === 'qty') return v.toLocaleString('en-US');
+  if (kind === 'pct') return `${Math.round(v)}%`;
   if (isMoney(kind)) return enTotal || kind === 'moneyBold' || kind === 'total' || kind === 'diff' ? fmtMoney(v) : fmtNum(v);
   return v;
 }
