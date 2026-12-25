@@ -27,6 +27,20 @@ Vista que reúne las tres **Áreas** y compara su **Venta del sistema** total co
 Quien vende y abona dentro de un **Área**: un operador, un retailer o un banco.
 _Avoid_: Empresa, cliente
 
+## RV Indicadores
+
+**RV Indicadores**:
+Vista de consulta que reparte todas las recargas virtuales entre **RV-COSAC** y **RV-CC**. No es un **Área**: no lleva **Abonos** ni **Cargas**.
+
+**RV-CC**:
+Recargas virtuales de los corredores complementarios: las tapeadas en ellos más las no tapeadas de su operación. Es la misma **Venta del sistema** del área **Recargas Virtuales**.
+
+**RV-COSAC**:
+Recargas virtuales del COSAC: las tapeadas en él más las no tapeadas de su operación.
+
+**Yape / Plin**:
+Billetera con que se pagó la recarga. Yape corresponde al BCP; Plin, a Interbank, BBVA y Scotiabank.
+
 ## Conciliación
 
 **Semana**:

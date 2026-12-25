@@ -21,6 +21,8 @@ interface Props {
   cols: ColKind[];
   /** Data cells of one day; null where there is no data. */
   cellsFor: (fecha: ISODate) => Cell[];
+  /** Fills in the data cells worked out from others (e.g. a %), in the days and in every total. */
+  completar?: (cells: Cell[]) => Cell[];
   /** Class of the SEM, DEL / AL and FECHA headers. */
   leadClass?: string;
   /** True when the period has no data at all: shows a message instead of the tables. */
@@ -53,7 +55,7 @@ function EnCurso() {
  * Weekly table plus one detail panel for the week the user opens, with the days and,
  * when detalleExtra is given, a second tab (e.g. the breakdown per operator).
  */
-export function WeeklyTables({ from, to, head, cols, cellsFor, leadClass = 'bg-white text-slate-900', empty, detalleExtra, marcaSemana, beforeWeeks, afterWeeks }: Props) {
+export function WeeklyTables({ from, to, head, cols, cellsFor, completar = (c) => c, leadClass = 'bg-white text-slate-900', empty, detalleExtra, marcaSemana, beforeWeeks, afterWeeks }: Props) {
   // Week opened and its view; null = closed (with a single week the detail opens by itself)
   const [sel, setSel] = useState<{ monday: ISODate; vista: VistaDetalle } | null>(null);
   const detalleRef = useRef<HTMLElement>(null);
@@ -77,11 +79,18 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, leadClass = 'bg-w
   const weekCols: ColKind[] = ['text', 'shortDate', ...cols];
   const dayCols: ColKind[] = ['date', ...cols];
 
+  /** Totals row whose worked-out data cells come from the totals themselves, not from a sum. */
+  const totales = (label: string, rows: Cell[][], kinds: ColKind[]) => {
+    const row = totalsRow(label, rows, kinds);
+    const n = kinds.length - cols.length; // SEM, DEL / AL or FECHA
+    return [...row.slice(0, n), ...completar(row.slice(n))];
+  };
+
   const weeks: { del: ISODate; al: ISODate; days: Cell[][]; row: Cell[] }[] = [];
   for (let monday = from; monday <= to; monday = addDays(monday, 7)) {
-    const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((f) => [f, ...cellsFor(f)]);
+    const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((f) => [f, ...completar(cellsFor(f))]);
     // A week's values are the sums of its days (the label slot is dropped)
-    const sums = totalsRow('', days, dayCols).slice(1);
+    const sums = totales('', days, dayCols).slice(1);
     weeks.push({ del: monday, al: addDays(monday, 6), days, row: [String(semNumber(monday)), monday, ...sums] });
   }
 
@@ -111,7 +120,7 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, leadClass = 'bg-w
           headRows={weekHead}
           cols={weekCols}
           rows={weekRows}
-          footer={weekRows.length > 1 ? totalsRow('Total', weekRows, weekCols) : undefined}
+          footer={weekRows.length > 1 ? totales('Total', weekRows, weekCols) : undefined}
           // Changing week keeps the view the user was on
           onRowClick={(i) => abrir(weeks[i].del, vista)}
           activeRow={week ? weeks.indexOf(week) : undefined}
@@ -165,7 +174,7 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, leadClass = 'bg-w
           {vista === 'extra' && extra ? (
             extra.render(week.del)
           ) : (
-            <GroupedTable headRows={dayHead} cols={dayCols} rows={week.days} footer={totalsRow('Total semana', week.days, dayCols)} />
+            <GroupedTable headRows={dayHead} cols={dayCols} rows={week.days} footer={totales('Total semana', week.days, dayCols)} />
           )}
         </section>
       )}

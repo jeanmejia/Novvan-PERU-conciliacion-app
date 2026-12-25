@@ -11,6 +11,7 @@ import type { ISODate } from "./types";
 import { RedRecargas } from "./views/RedRecargas";
 import { Resumen } from "./views/Resumen";
 import { RvBancos } from "./views/RvBancos";
+import { RvIndicadores } from "./views/RvIndicadores";
 import { VentaOB } from "./views/VentaOB";
 import { useAuth } from "./auth/AuthContext";
 
@@ -19,7 +20,9 @@ const TABS = [
   { id: "red", titulo: "Red de Recargas", clave: "RED", tipo: "RED" },
   { id: "bancos", titulo: "Recargas Virtuales", clave: "RVB", tipo: "RVB" },
   { id: "ob", titulo: "Venta de Recargas OB", clave: "OB", tipo: "OB" },
-] as const satisfies readonly { id: string; titulo: string; clave: ClaveSemaforo; tipo: AbonoTipo | null }[];
+  // Read-only: no abonos, so no light either
+  { id: "indicadores", titulo: "RV Indicadores", clave: null, tipo: null },
+] as const satisfies readonly { id: string; titulo: string; clave: ClaveSemaforo | null; tipo: AbonoTipo | null }[];
 type TabId = (typeof TABS)[number]["id"];
 
 interface Vista {
@@ -147,14 +150,14 @@ export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }
                 role="tab"
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
-                className={`flex items-center whitespace-nowrap border-b-2 px-3 py-2.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem ${
+                className={`flex items-center whitespace-nowrap border-b-2 px-3 py-2.5 text-sm xl:px-2 2xl:px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem ${
                   tab === t.id
                     ? "border-sem font-semibold text-sem"
                     : "border-transparent text-slate-500 hover:text-slate-900"
                 }`}
               >
                 {t.titulo}
-                <Punto estado={semaforo.estados[t.clave]} monday={weekStart(day)} />
+                {t.clave && <Punto estado={semaforo.estados[t.clave]} monday={weekStart(day)} />}
               </button>
             ))}
           </nav>
@@ -170,6 +173,7 @@ export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }
         {tab === "red" && <RedRecargas from={from} to={to} refresh={abonosVersion} onSubir={subir} />}
         {tab === "bancos" && <RvBancos from={from} to={to} refresh={abonosVersion} onSubir={subir} />}
         {tab === "ob" && <VentaOB from={from} to={to} refresh={abonosVersion} onSubir={subir} />}
+        {tab === "indicadores" && <RvIndicadores from={from} to={to} />}
       </main>
       {ventana && (
         <VentanaAbonosModal
