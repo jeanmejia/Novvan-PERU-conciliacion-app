@@ -8,21 +8,24 @@ import { round2 } from "../lib/utils";
 import type { ISODate } from "../types";
 
 const W = "bg-white text-slate-900";
-const S = "bg-sem text-white";
+const G = "bg-soft-green text-slate-900";
+const B = "bg-soft-blue text-slate-900";
 const billeteras = (total: string): HeadCell[] => [
   { label: "PLIN", colSpan: 2, className: W },
   { label: "YAPE", colSpan: 2, className: W },
   { label: total, colSpan: 3, className: W },
 ];
-const cant: HeadCell = { label: "CANT", className: S };
-const monto: HeadCell = { label: "MONTO", className: S };
-const montoRecarga: HeadCell = { label: "MONTO RECARGA", className: S };
-const grupo = [cant, monto, cant, monto, cant, montoRecarga, { label: "%", className: S }];
+const cant: HeadCell = { label: "CANT", className: W };
+const monto: HeadCell = { label: "MONTO", className: W };
+const montoRecarga: HeadCell = { label: "MONTO RECARGA", className: W };
+const grupo = [cant, monto, cant, monto, cant, montoRecarga, { label: "%", className: W }];
+// Same header design as the Recargas Virtuales tab
 const head: HeadCell[][] = [
+  [{ label: "INDICADORES DE RECARGAS VIRTUALES", colSpan: 16, className: G }],
   [
     { label: "TOTAL RV", colSpan: 2, rowSpan: 2, className: W },
-    { label: "RV-COSAC", colSpan: 7, className: W },
-    { label: "RV-CC", colSpan: 7, className: W },
+    { label: "RV-COSAC", colSpan: 7, className: B },
+    { label: "RV-CC", colSpan: 7, className: B },
   ],
   [...billeteras("RV-COSAC"), ...billeteras("RV-CC")],
   [cant, montoRecarga, ...grupo, ...grupo],
@@ -77,7 +80,6 @@ export function RvIndicadores({ from, to }: { from: ISODate; to: ISODate }) {
             to={to}
             head={head}
             cols={cols}
-            leadClass={S}
             empty={data.length === 0}
             cellsFor={(f) => celdas(data.find((d) => d.fecha === f))}
             completar={conPorcentajes}
