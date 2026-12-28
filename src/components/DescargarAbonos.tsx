@@ -2,19 +2,9 @@ import { useState } from 'react';
 import { fetchDetalleCarga, type AbonoTipo } from '../api/abonos';
 import { ABONOS } from '../lib/abonosConfig';
 import { generarExcelAbonos, nombreDescarga } from '../lib/abonosExcel';
+import { guardarArchivo } from '../lib/guardarArchivo';
 import { anioSemana, semNumber } from '../lib/utils';
 import type { ISODate } from '../types';
-
-function guardar(blob: Blob, nombre: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nombre;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /** "⬇ Descargar Excel" under the ABONOS indicator: the abonos of the week, in the format they were uploaded in. */
 export function DescargarAbonos({ tipo, monday }: { tipo: AbonoTipo; monday: ISODate }) {
@@ -27,7 +17,7 @@ export function DescargarAbonos({ tipo, monday }: { tipo: AbonoTipo; monday: ISO
       const cfg = ABONOS[tipo];
       const detalle = await fetchDetalleCarga(tipo, anioSemana(monday), sem);
       if (!detalle) throw new Error(`La SEM ${sem} ya no tiene abonos cargados.`);
-      guardar(await generarExcelAbonos(cfg, detalle), nombreDescarga(cfg, detalle));
+      guardarArchivo(await generarExcelAbonos(cfg, detalle), nombreDescarga(cfg, detalle));
       setEstado({ bajando: false });
     } catch (err) {
       setEstado({ bajando: false, error: err instanceof Error ? err.message : 'No pudimos descargar el archivo.' });

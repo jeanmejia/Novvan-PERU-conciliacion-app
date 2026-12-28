@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { fetchRvIndicadores, type IndicadorDay } from "../api/rvIndicadores";
 import { ApiStatus } from "../components/ApiStatus";
 import { Atenuado } from "../components/Atenuado";
-import type { Cell, ColKind, HeadCell } from "../components/GroupedTable";
+import { totalsRow, type Cell, type ColKind, type HeadCell } from "../components/GroupedTable";
 import { WeeklyTables } from "../components/WeeklyTables";
 import { useWeekData } from "../hooks/useWeekData";
-import { round2 } from "../lib/utils";
+import { guardarArchivo } from "../lib/guardarArchivo";
+import { generarExcelTablas } from "../lib/tablaExcel";
+import { addDays, anioSemana, fmtDay, round2, semNumber, todayISO, weekStart } from "../lib/utils";
 import type { ISODate } from "../types";
 
 const W = "bg-white text-slate-900";
@@ -66,6 +69,72 @@ function celdas(d?: IndicadorDay): Cell[] {
   ];
 }
 
+/** Excel with the weeks shown: a sheet by week, as in the table, and another by day. */
+function excelIndicadores(data: IndicadorDay[], from: ISODate, to: ISODate): Promise<Blob> {
+  const porFecha = new Map(data.map((d) => [d.fecha, d]));
+  const guia = (label: string): HeadCell => ({ label, rowSpan: head.length, className: W });
+  const conGuias = (...labels: string[]) => [[...labels.map(guia), ...head[0]], ...head.slice(1)];
+  // Totals of the data columns, after the two lead columns of both sheets
+  const totales = (rows: Cell[][], kinds: ColKind[]) => [null, null, ...conPorcentajes(totalsRow("", rows, kinds).slice(2))];
+  const colsSemana: ColKind[] = ["text", "text", ...cols];
+  const colsDia: ColKind[] = ["text", "date", ...cols];
+
+  const semanas: Cell[][] = [];
+  const dias: Cell[][] = [];
+  for (let lunes = from; lunes <= to; lunes = addDays(lunes, 7)) {
+    const sem = semNumber(lunes);
+    const filas = Array.from({ length: 7 }, (_, i) => addDays(lunes, i)).map((f): Cell[] => [sem, f, ...conPorcentajes(celdas(porFecha.get(f)))]);
+    const enCurso = lunes === weekStart(todayISO());
+    semanas.push([enCurso ? `${sem} (en curso)` : sem, `${fmtDay(lunes)} - ${fmtDay(addDays(lunes, 6))}`, ...totales(filas, colsDia).slice(2)]);
+    dias.push(...filas);
+  }
+  const pie = (rows: Cell[][], kinds: ColKind[]): Cell[] => ["Total", ...totales(rows, kinds).slice(1)];
+
+  return generarExcelTablas([
+    { nombre: "Por semana", head: conGuias("SEM", "DEL / AL"), cols: colsSemana, rows: semanas, footer: semanas.length > 1 ? pie(semanas, colsSemana) : undefined, fijas: 2 },
+    { nombre: "Por día", head: conGuias("SEM", "FECHA"), cols: colsDia, rows: dias, footer: pie(dias, colsDia), fijas: 2 },
+  ]);
+}
+
+/** "Indicadores_RV_2026_S50.xlsx", or "Indicadores_RV_2026_S47_a_2026_S50.xlsx" for several weeks. */
+function nombreExcel(from: ISODate, to: ISODate): string {
+  const [a, b] = [from, to].map((f) => `${anioSemana(f)}_S${String(semNumber(f)).padStart(2, "0")}`);
+  return `Indicadores_RV_${a === b ? a : `${a}_a_${b}`}.xlsx`;
+}
+
+function DescargarIndicadores({ data, from, to }: { data: IndicadorDay[]; from: ISODate; to: ISODate }) {
+  const [estado, setEstado] = useState<{ bajando: boolean; error?: string }>({ bajando: false });
+
+  async function descargar() {
+    setEstado({ bajando: true });
+    try {
+      guardarArchivo(await excelIndicadores(data, from, to), nombreExcel(from, to));
+      setEstado({ bajando: false });
+    } catch (err) {
+      setEstado({ bajando: false, error: err instanceof Error ? err.message : "No pudimos generar el archivo." });
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-3">
+      {estado.error && (
+        <p role="alert" className="text-xs text-red-700">
+          No se pudo descargar: {estado.error}
+        </p>
+      )}
+      <button
+        type="button"
+        title="Descargar en Excel las semanas mostradas, por semana y por día"
+        disabled={estado.bajando}
+        onClick={descargar}
+        className="rounded bg-sem px-2.5 py-1 text-sm font-medium text-white hover:bg-sem/90 disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sem"
+      >
+        <span aria-hidden="true">⬇</span> {estado.bajando ? "Preparando el Excel…" : "Descargar Excel"}
+      </button>
+    </div>
+  );
+}
+
 /** Virtual top-ups split between COSAC and the corredores complementarios. Read-only: it has no abonos. */
 export function RvIndicadores({ from, to }: { from: ISODate; to: ISODate }) {
   const { data, loading, error, retry } = useWeekData(fetchRvIndicadores, from, to);
@@ -75,15 +144,18 @@ export function RvIndicadores({ from, to }: { from: ISODate; to: ISODate }) {
       <ApiStatus fuentes={[{ que: "los indicadores", error, reintentar: retry }]} />
       {!error && (
         <Atenuado loading={loading}>
-          <WeeklyTables
-            from={from}
-            to={to}
-            head={head}
-            cols={cols}
-            empty={data.length === 0}
-            cellsFor={(f) => celdas(data.find((d) => d.fecha === f))}
-            completar={conPorcentajes}
-          />
+          <div className="space-y-2">
+            {data.length > 0 && <DescargarIndicadores data={data} from={from} to={to} />}
+            <WeeklyTables
+              from={from}
+              to={to}
+              head={head}
+              cols={cols}
+              empty={data.length === 0}
+              cellsFor={(f) => celdas(data.find((d) => d.fecha === f))}
+              completar={conPorcentajes}
+            />
+          </div>
         </Atenuado>
       )}
     </div>
