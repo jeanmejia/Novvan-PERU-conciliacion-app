@@ -50,6 +50,6 @@ export async function call<T>(path: string, body: unknown, { signal, emptyOk }: 
   throw new Error(`El servidor respondió con un error ${res.status} (${path}).`);
 }
 
-/** POST { fechainicio, fechafin } (dd/mm/yyyy) to ApiRestAbono_opebus/<endpoint>. */
+/** POST { fechainicio, fechafin } (dd/mm/yyyy) to ApiRestAbono_opebus/<endpoint>. A range without sales is an empty list, not an error. */
 export const post = <T,>(endpoint: string, from: ISODate, to: ISODate, signal?: AbortSignal): Promise<T[]> =>
-  call<T>(`ApiRestAbono_opebus/${endpoint}`, { fechainicio: fmtShort(from), fechafin: fmtShort(to) }, { signal });
+  call<T>(`ApiRestAbono_opebus/${endpoint}`, { fechainicio: fmtShort(from), fechafin: fmtShort(to) }, { signal, emptyOk: true });

@@ -36,6 +36,7 @@ En el login, debajo de la versión, aparece el **build**: cantidad de commits, i
 ### Correcciones
 
 - Recargas Virtuales: las cantidades TAP y NO TAP de cada banco salían iguales, porque se contaban todas las operaciones del banco. Los montos estaban bien.
+- Las semanas que todavía no tienen ventas muestran "No hay información" en lugar de un aviso de error.
 
 ## [0.2.0] - 2026-12-17
 

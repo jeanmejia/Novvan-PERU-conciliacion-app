@@ -1,6 +1,6 @@
-import { fmtShort, round2 } from '../lib/utils';
+import { round2 } from '../lib/utils';
 import type { ISODate, Qm } from '../types';
-import { call, parseNumber, toISODate } from './common';
+import { parseNumber, post, toISODate } from './common';
 
 /** One row per date, operation and bank. */
 interface IndicadorRow {
@@ -34,11 +34,7 @@ const vacio = (): Billeteras => ({ plin: { cant: 0, monto: 0 }, yape: { cant: 0,
  * RV-CC is the same figure as TOTAL SISTEMA of the Recargas Virtuales tab.
  */
 export async function fetchRvIndicadores(from: ISODate, to: ISODate, signal?: AbortSignal): Promise<IndicadorDay[]> {
-  const rows = await call<IndicadorRow>(
-    'ApiRestAbono_opebus/getRvIndicadoresByDate',
-    { fechainicio: fmtShort(from), fechafin: fmtShort(to) },
-    { signal, emptyOk: true },
-  );
+  const rows = await post<IndicadorRow>('getRvIndicadoresByDate', from, to, signal);
 
   const days = new Map<ISODate, IndicadorDay>();
   for (const r of rows) {
