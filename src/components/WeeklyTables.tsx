@@ -73,7 +73,7 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, completar = (c) =
 
   const span = (h: HeadCell): HeadCell => ({ ...h, rowSpan: head.length });
   const lead = (label: string) => span({ label, className: leadClass });
-  // DEL and AL share one column, one date under the other: it keeps the wide tables (up to 20 columns) inside the page
+  // DEL and AL share one column, both dates in one line: "Lun 14/12/2026 - Dom 20/12/2026"
   const weekHead = [[lead('SEM'), lead('DEL / AL'), ...head[0]], ...head.slice(1)];
   const dayHead = [[lead('FECHA'), ...head[0]], ...head.slice(1)];
   const weekCols: ColKind[] = ['text', 'shortDate', ...cols];
@@ -126,14 +126,7 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, completar = (c) =
           activeRow={week ? weeks.indexOf(week) : undefined}
           renderCell={(r, c, v) => {
             const monday = weeks[r].del;
-            if (c === 1) {
-              return (
-                <>
-                  <span className="block">{fmtDay(monday)}</span>
-                  <span className="block text-slate-500">{fmtDay(weeks[r].al)}</span>
-                </>
-              );
-            }
+            if (c === 1) return `${fmtDay(monday)} - ${fmtDay(weeks[r].al)}`;
             if (c !== 0) return undefined;
             // The week in progress already says EN CURSO: no badge for it
             return monday === current ? <>{v}<EnCurso /></> : <>{v}{marcaSemana?.(monday)}</>;

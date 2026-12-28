@@ -96,7 +96,7 @@ export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Fixed while scrolling, in one row: brand, tabs with their lights, week search and user */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
-        <div className={`${CONTENEDOR} flex flex-wrap items-center gap-x-6 xl:h-14 xl:flex-nowrap`}>
+        <div className={`${CONTENEDOR} flex flex-wrap items-center gap-x-6 xl:h-14 xl:flex-nowrap xl:gap-x-4 2xl:gap-x-6`}>
           <h1
             className="flex h-12 items-center gap-2 xl:h-auto"
             title="Sistema de Conciliación de Recargas y Abonos de Corredores Complementarios"
@@ -143,7 +143,7 @@ export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }
               )}
             </Desplegable>
           </div>
-          <nav role="tablist" aria-label="Vistas" className="flex w-full gap-1 self-stretch overflow-x-auto xl:mx-auto xl:w-auto">
+          <nav role="tablist" aria-label="Vistas" className="flex w-full gap-1 self-stretch overflow-x-auto xl:mx-auto xl:w-auto xl:gap-0 2xl:gap-1">
             {TABS.map((t) => (
               <button
                 key={t.id}
