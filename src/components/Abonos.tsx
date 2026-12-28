@@ -88,8 +88,6 @@ export const COMPARACION: Record<AbonoTipo | 'RESUMEN', Comparacion> = {
   },
 };
 
-type Entidad = Comparacion['entidades'][number];
-
 /**
  * Compares the system sales of each week with the uploaded abonos.
  * Returns the indicators of a week, the state mark of each week of the table and the per-entity breakdown.
@@ -132,9 +130,6 @@ export function useComparacionAbonos<T extends { fecha: ISODate }>(
     return out;
   };
 
-  /** Entities without an upload that week (only when cfg.porCarga). */
-  const faltan = (a: PorEntidad | null): Entidad[] => (cfg.porCarga ? cfg.entidades.filter((e) => !a || !(e.clave in a)) : []);
-
   /**
    * State of a week. When each entity has its own upload (Resumen), the most serious state of the entities:
    * a surplus in one tab must not hide what is missing in another.
@@ -144,13 +139,6 @@ export function useComparacionAbonos<T extends { fecha: ISODate }>(
     const s = sistemaSemana(monday);
     if (!cfg.porCarga) return estadoSemana(monday, total(s), a ? total(a) : null);
     return peorEstado(cfg.entidades.map((e) => estadoSemana(monday, s[e.clave] ?? 0, a && e.clave in a ? a[e.clave] : null)));
-  };
-
-  /** Entities with abonos missing that week (only when cfg.porCarga), to say where. */
-  const cortas = (monday: ISODate): Entidad[] => {
-    const a = abonosSemana(monday);
-    const s = sistemaSemana(monday);
-    return cfg.porCarga && a ? cfg.entidades.filter((e) => e.clave in a && estadoSemana(monday, s[e.clave] ?? 0, a[e.clave]) === 'diferencia') : [];
   };
 
   /** State badge next to the week number of the weekly table, so the problems show without opening each week. */
@@ -199,9 +187,6 @@ export function useComparacionAbonos<T extends { fecha: ISODate }>(
         sistema={total(sistemaSemana(monday))}
         abonos={a ? total(a) : null}
         estado={estado(monday)}
-        pendientes={faltan(a)}
-        cortas={cortas(monday)}
-        onIr={onIr && ((clave) => onIr(clave, monday))}
         loading={abonos.loading}
         sinDatos={!!abonos.error}
         accion={accion}
@@ -245,10 +230,10 @@ function Kpi({
   children?: ReactNode;
 }) {
   return (
-    <div className={`min-w-0 px-4 py-2.5 ${className}`}>
+    <div className={`min-w-0 px-3 py-1.5 ${className}`}>
       <p className="text-[11px] font-medium uppercase tracking-wide opacity-70">{label}</p>
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <p className="text-base font-semibold tabular-nums">{value}</p>
+        <p className="text-sm font-semibold tabular-nums">{value}</p>
         {children && <div className="text-xs">{children}</div>}
       </div>
       {nota && <p className="text-xs leading-snug">{nota}</p>}
@@ -264,9 +249,6 @@ function Indicadores({
   sistema,
   abonos,
   estado,
-  pendientes,
-  cortas,
-  onIr,
   loading,
   sinDatos,
   accion,
@@ -279,12 +261,6 @@ function Indicadores({
   sistema: number;
   abonos: number | null;
   estado: Estado;
-  /** Entities that have not uploaded their abonos (Resumen). */
-  pendientes: Entidad[];
-  /** Entities with abonos missing (Resumen): the total may hide them behind another one's surplus. */
-  cortas: Entidad[];
-  /** Resumen: goes to the tab of an entity. */
-  onIr?: (clave: string) => void;
   loading: boolean;
   /** The abonos could not be loaded: their figures are unknown, not missing. */
   sinDatos: boolean;
@@ -292,49 +268,13 @@ function Indicadores({
   accion?: ReactNode;
 }) {
   const diff = abonos === null ? null : diferencia(sistema, abonos);
-  // Icon from the state, amount from the totals (in the Resumen they can disagree: see cortas)
+  // Icon from the state, amount from the totals (in the Resumen they can disagree: a surplus in one tab may hide what is missing in another)
   const ICONO: Partial<Record<Estado, string>> = { diferencia: '⚠ ', demas: '▲ ' };
   const valor = estado === 'ok' ? '✓ Cuadra' : diff === null ? 'Sin abonos' : `${ICONO[estado] ?? ''}${fmtMoney(diff)}`;
-  const NOTA: Record<Estado, string> = {
-    ok: 'La venta y los abonos coinciden.',
-    diferencia: 'Falta abonar.',
-    demas: 'Se abonó de más.',
-    pendiente: 'Todavía no se suben los abonos de esta semana.',
-    curso: 'Parcial: la semana todavía no termina.',
-  };
-  /** "Falta subir: A, B." with each name leading to its tab. */
-  const lista = (titulo: string, es: Entidad[]) => (
-    <span className="block">
-      {titulo}:{' '}
-      {es.map((e, i) => (
-        <span key={e.clave}>
-          {i > 0 && ', '}
-          {onIr ? (
-            <button type="button" onClick={() => onIr(e.clave)} className="font-semibold underline hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem">
-              {e.nombre}
-            </button>
-          ) : (
-            e.nombre
-          )}
-        </span>
-      ))}
-      .
-    </span>
-  );
-  const nota: ReactNode =
-    pendientes.length || cortas.length ? (
-      <>
-        {cortas.length > 0 && lista('Falta abonar en', cortas)}
-        {pendientes.length > 0 && lista('Falta subir', pendientes)}
-      </>
-    ) : (
-      NOTA[estado]
-    );
-
   return (
-    <section aria-label="Indicadores de la semana" className="space-y-1.5">
+    <section aria-label="Indicadores de la semana" className="mx-auto max-w-4xl space-y-1.5">
       {varias && (
-        <h3 className="text-xs font-semibold text-slate-600">
+        <h3 className="text-center text-xs font-semibold text-slate-600">
           SEM {semNumber(monday)}: {fmtDay(monday)} al {fmtDay(addDays(monday, 6))}
           <span className="font-normal text-slate-500">{buscada ? ' · semana buscada' : ' · elegida en la tabla'}</span>
         </h3>
@@ -351,7 +291,7 @@ function Indicadores({
             <Kpi label="ABONOS" value={loading ? '…' : abonos === null ? 'Sin abonos' : fmtMoney(abonos)}>
               {!loading && accion}
             </Kpi>
-            {loading ? <Kpi label="DIFERENCIA" value="…" /> : <Kpi label="DIFERENCIA" value={valor} nota={nota} className={TONO[estado]} />}
+            {loading ? <Kpi label="DIFERENCIA" value="…" /> : <Kpi label="DIFERENCIA" value={valor} className={TONO[estado]} />}
           </>
         )}
       </div>

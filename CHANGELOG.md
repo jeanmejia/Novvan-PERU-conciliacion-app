@@ -27,6 +27,8 @@ En el login, debajo de la versión, aparece el **build**: cantidad de commits, i
 
 ### Cambios
 
+- La columna DEL / AL de las tablas muestra las dos fechas en una sola línea.
+- El cuadro de venta, abonos y diferencia es más pequeño, está centrado y ya no lleva el mensaje bajo la diferencia.
 - Las semanas se numeran como en el negocio: la SEM 1 empieza el primer lunes del año (en 2026, del 05/01 al 11/01). Antes se usaba la semana ISO, con lo que en 2026 cada semana tenía un número más. Los días del 01/01 al 04/01/2026 son la SEM 52 de 2025.
 - Los abonos ya subidos conservan sus fechas y cambian de número: lo que se cargó como "Semana 48" (abonos del 24/11 al 27/11) ahora es la SEM 47. Los archivos nuevos deben usar la numeración nueva.
 - Las instrucciones de las plantillas de abonos explican la numeración.

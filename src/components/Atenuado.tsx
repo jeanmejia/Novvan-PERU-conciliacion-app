@@ -6,9 +6,9 @@ function Esqueleto() {
   return (
     <div role="status" className="space-y-5">
       <span className="sr-only">Cargando la información…</span>
-      <div aria-hidden="true" className="grid divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div aria-hidden="true" className="mx-auto grid max-w-4xl divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="space-y-1.5 px-4 py-2.5">
+          <div key={i} className="space-y-1.5 px-3 py-1.5">
             <div className={`h-2.5 w-24 ${barra}`} />
             <div className={`h-4 w-32 ${barra}`} />
           </div>
