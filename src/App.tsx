@@ -15,14 +15,15 @@ import { RvIndicadores } from "./views/RvIndicadores";
 import { VentaOB } from "./views/VentaOB";
 import { useAuth } from "./auth/AuthContext";
 
+// `pestana` is the text of the menu tab (short: the menu must fit on laptops); `titulo`, the heading of the page
 const TABS = [
-  { id: "resumen", titulo: "Resumen", clave: "RESUMEN", tipo: null },
-  { id: "red", titulo: "Red de Recargas", clave: "RED", tipo: "RED" },
-  { id: "bancos", titulo: "Recargas Virtuales", clave: "RVB", tipo: "RVB" },
-  { id: "ob", titulo: "Venta de Recargas OB", clave: "OB", tipo: "OB" },
+  { id: "resumen", pestana: "Resumen", titulo: "Resumen", clave: "RESUMEN", tipo: null },
+  { id: "red", pestana: "Red de Recargas", titulo: "Red de Recargas", clave: "RED", tipo: "RED" },
+  { id: "bancos", pestana: "Recargas Virtuales", titulo: "Recargas Virtuales", clave: "RVB", tipo: "RVB" },
+  { id: "ob", pestana: "Venta de Recargas OB", titulo: "Venta de Recargas OB", clave: "OB", tipo: "OB" },
   // Read-only: no abonos, so no light either
-  { id: "indicadores", titulo: "RV Indicadores", clave: null, tipo: null },
-] as const satisfies readonly { id: string; titulo: string; clave: ClaveSemaforo | null; tipo: AbonoTipo | null }[];
+  { id: "indicadores", pestana: "RV Indicadores", titulo: "RECARGAS VIRTUALES - INDICADORES SEMANALES", clave: null, tipo: null },
+] as const satisfies readonly { id: string; pestana: string; titulo: string; clave: ClaveSemaforo | null; tipo: AbonoTipo | null }[];
 type TabId = (typeof TABS)[number]["id"];
 
 interface Vista {
@@ -69,7 +70,7 @@ export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }
   }, [vista]);
   // Browser tab title: the current view first, so it reads whole in a narrow tab
   useEffect(() => {
-    document.title = `${TABS.find((t) => t.id === tab)!.titulo} · Conciliación`;
+    document.title = `${TABS.find((t) => t.id === tab)!.pestana} · Conciliación`;
   }, [tab]);
   const setTab = (t: TabId) => setVista((v) => ({ ...v, tab: t }));
   /** From the Resumen: opens a tab on the week of `monday` (that week becomes the one searched). */
@@ -156,7 +157,7 @@ export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }
                     : "border-transparent text-slate-500 hover:text-slate-900"
                 }`}
               >
-                {t.titulo}
+                {t.pestana}
                 {t.clave && <Punto estado={semaforo.estados[t.clave]} monday={weekStart(day)} />}
               </button>
             ))}
