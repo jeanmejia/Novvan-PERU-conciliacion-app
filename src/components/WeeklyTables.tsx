@@ -39,6 +39,11 @@ interface Props {
   afterWeeks?: ReactNode;
 }
 
+/** Column kinds of the weekly table: like the ones by day, with the percentages in bold. */
+export const colsSemanales = (cols: ColKind[]): ColKind[] => cols.map((k) => (k === 'pct' ? 'pctBold' : k));
+/** The totals row of the weekly table leaves its percentages blank (the one by day shows them). */
+export const sinPorcentajes = (row: Cell[], kinds: ColKind[]): Cell[] => row.map((v, i) => (kinds[i] === 'pctBold' ? '' : v));
+
 /** Marks the week that has not ended yet: its totals are still partial. */
 function EnCurso() {
   return (
@@ -76,7 +81,7 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, completar = (c) =
   // DEL and AL share one column, both dates in one line: "Lun 14/12/2026 - Dom 20/12/2026"
   const weekHead = [[lead('SEM'), lead('DEL / AL'), ...head[0]], ...head.slice(1)];
   const dayHead = [[lead('FECHA'), ...head[0]], ...head.slice(1)];
-  const weekCols: ColKind[] = ['text', 'shortDate', ...cols];
+  const weekCols: ColKind[] = ['text', 'shortDate', ...colsSemanales(cols)];
   const dayCols: ColKind[] = ['date', ...cols];
 
   /** Totals row whose worked-out data cells come from the totals themselves, not from a sum. */
@@ -120,7 +125,7 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, completar = (c) =
           headRows={weekHead}
           cols={weekCols}
           rows={weekRows}
-          footer={weekRows.length > 1 ? totales('Total', weekRows, weekCols) : undefined}
+          footer={weekRows.length > 1 ? sinPorcentajes(totales('Total', weekRows, weekCols), weekCols) : undefined}
           // Changing week keeps the view the user was on
           onRowClick={(i) => abrir(weeks[i].del, vista)}
           activeRow={week ? weeks.indexOf(week) : undefined}

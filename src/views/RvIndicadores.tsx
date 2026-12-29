@@ -3,7 +3,7 @@ import { fetchRvIndicadores, type IndicadorDay } from "../api/rvIndicadores";
 import { ApiStatus } from "../components/ApiStatus";
 import { Atenuado } from "../components/Atenuado";
 import { totalsRow, type Cell, type ColKind, type HeadCell } from "../components/GroupedTable";
-import { WeeklyTables } from "../components/WeeklyTables";
+import { colsSemanales, sinPorcentajes, WeeklyTables } from "../components/WeeklyTables";
 import { useWeekData } from "../hooks/useWeekData";
 import { guardarArchivo } from "../lib/guardarArchivo";
 import { generarExcelTablas } from "../lib/tablaExcel";
@@ -12,26 +12,27 @@ import type { ISODate } from "../types";
 
 const W = "bg-white text-slate-900";
 const G = "bg-soft-green text-slate-900";
-const B = "bg-soft-blue text-slate-900";
-const billeteras = (total: string): HeadCell[] => [
-  { label: "PLIN", colSpan: 2, className: W },
-  { label: "YAPE", colSpan: 2, className: W },
-  { label: total, colSpan: 3, className: W },
+// Each group has its color: gray for COSAC, red for CC (strong in its title, soft in the headers below)
+const COSAC = { titulo: "bg-rv-cosac text-white", suave: "bg-rv-cosac-soft text-slate-900" };
+const CC = { titulo: "bg-rv-cc text-white", suave: "bg-rv-cc-soft text-slate-900" };
+const billeteras = (total: string, className: string): HeadCell[] => [
+  { label: "PLIN", colSpan: 2, className },
+  { label: "YAPE", colSpan: 2, className },
+  { label: total, colSpan: 3, className },
 ];
 const cant: HeadCell = { label: "CANT", className: W };
-const monto: HeadCell = { label: "MONTO", className: W };
 const montoRecarga: HeadCell = { label: "MONTO RECARGA", className: W };
-const grupo = [cant, monto, cant, monto, cant, montoRecarga, { label: "%", className: W }];
-// Same header design as the Recargas Virtuales tab
+const grupo = (className: string): HeadCell[] =>
+  ["CANT", "MONTO", "CANT", "MONTO", "CANT", "MONTO RECARGA", "%"].map((label) => ({ label, className }));
 const head: HeadCell[][] = [
-  [{ label: "INDICADORES DE RECARGAS VIRTUALES", colSpan: 16, className: G }],
+  [{ label: "RECARGAS VIRTUALES - INDICADORES SEMANALES", colSpan: 16, className: G }],
   [
     { label: "TOTAL RV", colSpan: 2, rowSpan: 2, className: W },
-    { label: "RV-COSAC", colSpan: 7, className: B },
-    { label: "RV-CC", colSpan: 7, className: B },
+    { label: "RV-COSAC", colSpan: 7, className: COSAC.titulo },
+    { label: "RV-CC", colSpan: 7, className: CC.titulo },
   ],
-  [...billeteras("RV-COSAC"), ...billeteras("RV-CC")],
-  [cant, montoRecarga, ...grupo, ...grupo],
+  [...billeteras("RV-COSAC", COSAC.suave), ...billeteras("RV-CC", CC.suave)],
+  [cant, montoRecarga, ...grupo(COSAC.suave), ...grupo(CC.suave)],
 ];
 const colsGrupo: ColKind[] = ["qty", "money", "qty", "money", "qty", "total", "pct"];
 const cols: ColKind[] = ["qty", "moneyBold", ...colsGrupo, ...colsGrupo];
@@ -76,7 +77,7 @@ function excelIndicadores(data: IndicadorDay[], from: ISODate, to: ISODate): Pro
   const conGuias = (...labels: string[]) => [[...labels.map(guia), ...head[0]], ...head.slice(1)];
   // Totals of the data columns, after the two lead columns of both sheets
   const totales = (rows: Cell[][], kinds: ColKind[]) => [null, null, ...conPorcentajes(totalsRow("", rows, kinds).slice(2))];
-  const colsSemana: ColKind[] = ["text", "text", ...cols];
+  const colsSemana: ColKind[] = ["text", "text", ...colsSemanales(cols)];
   const colsDia: ColKind[] = ["text", "date", ...cols];
 
   const semanas: Cell[][] = [];
@@ -91,7 +92,7 @@ function excelIndicadores(data: IndicadorDay[], from: ISODate, to: ISODate): Pro
   const pie = (rows: Cell[][], kinds: ColKind[]): Cell[] => ["Total", ...totales(rows, kinds).slice(1)];
 
   return generarExcelTablas([
-    { nombre: "Por semana", head: conGuias("SEM", "DEL / AL"), cols: colsSemana, rows: semanas, footer: semanas.length > 1 ? pie(semanas, colsSemana) : undefined, fijas: 2 },
+    { nombre: "Por semana", head: conGuias("SEM", "DEL / AL"), cols: colsSemana, rows: semanas, footer: semanas.length > 1 ? sinPorcentajes(pie(semanas, colsSemana), colsSemana) : undefined, fijas: 2 },
     { nombre: "Por día", head: conGuias("SEM", "FECHA"), cols: colsDia, rows: dias, footer: pie(dias, colsDia), fijas: 2 },
   ]);
 }

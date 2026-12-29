@@ -32,6 +32,10 @@ const RELLENOS = [
   ['bg-soft-green', 'E2EFDA'],
   ['bg-soft-blue', 'B4C6E7'],
   ['bg-slate-100', 'F1F5F9'],
+  ['bg-rv-cc', 'C00000'],
+  ['bg-rv-cc-soft', 'FBE0E0'],
+  ['bg-rv-cosac', '6B7280'],
+  ['bg-rv-cosac-soft', 'E5E7EB'],
 ] as const;
 const FMT_SOLES = 164;
 const FMT_FECHA = 165;
@@ -45,30 +49,33 @@ const FORMATO: Record<ColKind, number> = {
   total: FMT_SOLES,
   diff: FMT_SOLES,
   pct: 9, // 0%
+  pctBold: 9,
 };
-const ANCHO: Record<ColKind, number> = { text: 12, shortDate: 17, date: 17, qty: 11, money: 16, moneyBold: 18, total: 18, diff: 18, pct: 7 };
+const ANCHO: Record<ColKind, number> = { text: 12, shortDate: 17, date: 17, qty: 11, money: 16, moneyBold: 18, total: 18, diff: 18, pct: 7, pctBold: 7 };
 
 /** Collects the cell styles in use; `id` returns the index each cell refers to. */
 function crearEstilos() {
   const xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
   return {
     id(fmt: number, negrita: boolean, clase: string, alinear: 'center' | 'right'): number {
-      const relleno = RELLENOS.findIndex(([c]) => clase.includes(c));
+      const clases = clase.split(' ');
+      const relleno = RELLENOS.findIndex(([c]) => clases.includes(c));
+      const fuente = clases.includes('text-white') ? 2 : negrita ? 1 : 0; // white is only used in headers: always bold
       const xf =
-        `<xf numFmtId="${fmt}" fontId="${negrita ? 1 : 0}" fillId="${relleno < 0 ? 0 : relleno + 2}" borderId="1" xfId="0" ` +
+        `<xf numFmtId="${fmt}" fontId="${fuente}" fillId="${relleno < 0 ? 0 : relleno + 2}" borderId="1" xfId="0" ` +
         `applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${alinear}" vertical="center"/></xf>`;
       const i = xfs.indexOf(xf);
       return i >= 0 ? i : xfs.push(xf) - 1;
     },
     xml(): string {
-      const fuente = (b: string) => `<font>${b}<sz val="10"/><name val="Calibri"/><family val="2"/></font>`;
+      const fuente = (b: string, color = '') => `<font>${b}<sz val="10"/>${color}<name val="Calibri"/><family val="2"/></font>`;
       const lado = (l: string) => `<${l} style="thin"><color rgb="FF94A3B8"/></${l}>`;
       // The first two fills are reserved by Excel
       const rellenos = RELLENOS.map(([, rgb]) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${rgb}"/><bgColor indexed="64"/></patternFill></fill>`).join('');
       return (
         `${XML}<styleSheet xmlns="${NS}">` +
         `<numFmts count="2"><numFmt numFmtId="${FMT_SOLES}" formatCode="&quot;S/&quot;\\ #,##0.00"/><numFmt numFmtId="${FMT_FECHA}" formatCode="[$-280A]ddd\\ dd/mm/yyyy"/></numFmts>` +
-        `<fonts count="2">${fuente('')}${fuente('<b/>')}</fonts>` +
+        `<fonts count="3">${fuente('')}${fuente('<b/>')}${fuente('<b/>', '<color rgb="FFFFFFFF"/>')}</fonts>` +
         `<fills count="${RELLENOS.length + 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${rellenos}</fills>` +
         `<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${['left', 'right', 'top', 'bottom'].map(lado).join('')}<diagonal/></border></borders>` +
         `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
@@ -87,7 +94,7 @@ function celda(r: number, c: number, s: number, v: number | string | null): stri
 
 /** Value as Excel stores it: dates as serial numbers and percentages as fractions, so they can be used in formulas. */
 function valorExcel(kind: ColKind, v: Cell): number | string | null {
-  if (kind === 'pct' && typeof v === 'number') return v / 100;
+  if ((kind === 'pct' || kind === 'pctBold') && typeof v === 'number') return v / 100;
   if ((kind === 'date' || kind === 'shortDate') && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
     return (fromISO(v).getTime() - EXCEL_EPOCH_1900) / DAY_MS;
   }
@@ -119,7 +126,7 @@ function hojaXml({ head, cols, rows, footer, fijas }: HojaExcel, estilos: Return
       const kind = cols[c];
       const fmt = pie && kind === 'money' ? FMT_SOLES : FORMATO[kind];
       const derecha = FORMATO[kind] === 4 || FORMATO[kind] === FMT_SOLES;
-      const s = estilos.id(fmt, pie || kind === 'moneyBold', pie ? 'bg-slate-100' : '', derecha ? 'right' : 'center');
+      const s = estilos.id(fmt, pie || kind === 'moneyBold' || kind === 'pctBold', pie ? 'bg-slate-100' : '', derecha ? 'right' : 'center');
       return celda(r, c, s, valorExcel(kind, v));
     });
   });

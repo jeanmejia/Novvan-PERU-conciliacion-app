@@ -5,9 +5,9 @@ export type Cell = number | string | null;
 /**
  * `total` is a money total shown with "S/" (e.g. ABONOS); `moneyBold` too, in bold (TOTAL SISTEMA).
  * `diff` is a money amount drawn with its own cell (see renderCell).
- * `pct` is a percentage (84.2 -> "84%"); it is not added up in the totals (see WeeklyTables.completar).
+ * `pct` is a percentage (84.2 -> "84%"), `pctBold` in bold; it is not added up in the totals (see WeeklyTables.completar).
  */
-export type ColKind = 'date' | 'shortDate' | 'text' | 'qty' | 'money' | 'moneyBold' | 'total' | 'diff' | 'pct';
+export type ColKind = 'date' | 'shortDate' | 'text' | 'qty' | 'money' | 'moneyBold' | 'total' | 'diff' | 'pct' | 'pctBold';
 export interface HeadCell {
   label: string;
   className: string; // fondo + color de texto
@@ -23,14 +23,15 @@ export const pairs = (n: number): ColKind[] =>
   Array.from({ length: n }, (): ColKind[] => ['qty', 'money']).flat();
 
 const isMoney = (k: ColKind) => k === 'money' || k === 'moneyBold' || k === 'total' || k === 'diff';
+const isPct = (k: ColKind) => k === 'pct' || k === 'pctBold';
 const isAmount = (k: ColKind) => k === 'qty' || isMoney(k);
 
 /** `enTotal`: the cell is in the totals row, so a money amount carries "S/". */
 function show(kind: ColKind, v: Cell, enTotal = false): ReactNode {
-  if (v === null) return isAmount(kind) || kind === 'pct' ? '-' : '';
+  if (v === null) return isAmount(kind) || isPct(kind) ? '-' : '';
   if (typeof v === 'string') return kind === 'date' || kind === 'shortDate' ? fmtDay(v) : v;
   if (kind === 'qty') return v.toLocaleString('en-US');
-  if (kind === 'pct') return `${Math.round(v)}%`;
+  if (isPct(kind)) return `${Math.round(v)}%`;
   if (isMoney(kind)) return enTotal || kind === 'moneyBold' || kind === 'total' || kind === 'diff' ? fmtMoney(v) : fmtNum(v);
   return v;
 }
@@ -46,7 +47,7 @@ export function totalsRow(label: string, rows: Cell[][], cols: ColKind[]): Cell[
 }
 
 const align = (k: ColKind) => (isMoney(k) ? 'text-right' : 'text-center');
-const weight = (k: ColKind) => (k === 'date' || k === 'moneyBold' ? 'font-bold' : '');
+const weight = (k: ColKind) => (k === 'date' || k === 'moneyBold' || k === 'pctBold' ? 'font-bold' : '');
 // Compact text and padding (11px on laptops, 12px from 1536px), so the wide tables (up to 20 columns) fit inside the page margins.
 // Right and bottom borders only (the table draws the top and left ones): with separate borders,
 // the sticky header and first column keep their lines while scrolling.
