@@ -22,7 +22,7 @@ En el login, debajo de la versión, aparece el **build**: cantidad de commits, i
 
 ### Nuevo
 
-- Pestaña **RV Indicadores**: recargas virtuales por semana y por día, repartidas entre RV-COSAC y RV-CC, con el detalle de Plin y Yape y el porcentaje de cada grupo sobre el monto total. Es solo de consulta: no lleva abonos. Con **Descargar Excel** se bajan las semanas mostradas, en una hoja por semana y otra por día. RV-COSAC va en gris y RV-CC en rojo.
+- Pestaña **RV Indicadores**: recargas virtuales por semana y por día, repartidas entre RV-COSAC y RV-CC, con el detalle de Plin y Yape y el porcentaje de cada grupo sobre el monto total. Es solo de consulta: no lleva abonos. Con **Descargar Excel** se bajan las semanas mostradas, en una hoja por semana y otra por día. RV-COSAC va en gris y RV-CC en rojo. La tabla por semana incluye el **clearing** en la última columna.
 - Después de iniciar sesión se elige el sistema: **Abonos Corredores Complementarios** abre las pestañas de siempre; **Abonos COSAC** muestra una página en construcción. Para volver a la selección está **Cambiar de sistema** en el menú del usuario.
 
 ### Cambios

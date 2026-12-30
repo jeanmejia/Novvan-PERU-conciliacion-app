@@ -12,6 +12,13 @@ export interface DetalleExtra {
   render: (monday: ISODate) => ReactNode;
 }
 
+/** Column at the right of the weekly table whose data only exists per week, so the table by day does not have it. */
+export interface ColumnaSemana {
+  head: HeadCell;
+  kind: ColKind;
+  valor: (monday: ISODate) => Cell;
+}
+
 interface Props {
   from: ISODate; // Monday of the oldest week
   to: ISODate; // Sunday of the newest week
@@ -27,6 +34,7 @@ interface Props {
   leadClass?: string;
   /** True when the period has no data at all: shows a message instead of the tables. */
   empty?: boolean;
+  columnaSemana?: ColumnaSemana;
   detalleExtra?: DetalleExtra;
   /** State badge shown next to the week number (e.g. ✓ cuadra, ✕ falta abonar). */
   marcaSemana?: (monday: ISODate) => ReactNode;
@@ -60,7 +68,7 @@ function EnCurso() {
  * Weekly table plus one detail panel for the week the user opens, with the days and,
  * when detalleExtra is given, a second tab (e.g. the breakdown per operator).
  */
-export function WeeklyTables({ from, to, head, cols, cellsFor, completar = (c) => c, leadClass = 'bg-white text-slate-900', empty, detalleExtra, marcaSemana, beforeWeeks, afterWeeks }: Props) {
+export function WeeklyTables({ from, to, head, cols, cellsFor, completar = (c) => c, leadClass = 'bg-white text-slate-900', empty, columnaSemana, detalleExtra, marcaSemana, beforeWeeks, afterWeeks }: Props) {
   // Week opened and its view; null = closed (with a single week the detail opens by itself)
   const [sel, setSel] = useState<{ monday: ISODate; vista: VistaDetalle } | null>(null);
   const detalleRef = useRef<HTMLElement>(null);
@@ -79,16 +87,17 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, completar = (c) =
   const span = (h: HeadCell): HeadCell => ({ ...h, rowSpan: head.length });
   const lead = (label: string) => span({ label, className: leadClass });
   // DEL and AL share one column, both dates in one line: "Lun 14/12/2026 - Dom 20/12/2026"
-  const weekHead = [[lead('SEM'), lead('DEL / AL'), ...head[0]], ...head.slice(1)];
+  const weekHead = [[lead('SEM'), lead('DEL / AL'), ...head[0], ...(columnaSemana ? [span(columnaSemana.head)] : [])], ...head.slice(1)];
   const dayHead = [[lead('FECHA'), ...head[0]], ...head.slice(1)];
-  const weekCols: ColKind[] = ['text', 'shortDate', ...colsSemanales(cols)];
+  const weekCols: ColKind[] = ['text', 'shortDate', ...colsSemanales(cols), ...(columnaSemana ? [columnaSemana.kind] : [])];
   const dayCols: ColKind[] = ['date', ...cols];
 
   /** Totals row whose worked-out data cells come from the totals themselves, not from a sum. */
   const totales = (label: string, rows: Cell[][], kinds: ColKind[]) => {
     const row = totalsRow(label, rows, kinds);
-    const n = kinds.length - cols.length; // SEM, DEL / AL or FECHA
-    return [...row.slice(0, n), ...completar(row.slice(n))];
+    const n = kinds === weekCols ? 2 : 1; // SEM and DEL / AL, or FECHA
+    const fin = n + cols.length; // the column that only exists per week, if any, comes after the data
+    return [...row.slice(0, n), ...completar(row.slice(n, fin)), ...row.slice(fin)];
   };
 
   const weeks: { del: ISODate; al: ISODate; days: Cell[][]; row: Cell[] }[] = [];
@@ -96,7 +105,7 @@ export function WeeklyTables({ from, to, head, cols, cellsFor, completar = (c) =
     const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((f) => [f, ...completar(cellsFor(f))]);
     // A week's values are the sums of its days (the label slot is dropped)
     const sums = totales('', days, dayCols).slice(1);
-    weeks.push({ del: monday, al: addDays(monday, 6), days, row: [String(semNumber(monday)), monday, ...sums] });
+    weeks.push({ del: monday, al: addDays(monday, 6), days, row: [String(semNumber(monday)), monday, ...sums, ...(columnaSemana ? [columnaSemana.valor(monday)] : [])] });
   }
 
   const unica = weeks.length === 1;
