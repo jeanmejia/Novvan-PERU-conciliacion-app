@@ -22,7 +22,7 @@ En el login, debajo de la versión, aparece el **build**: cantidad de commits, i
 
 ### Nuevo
 
-- Pestaña **RV Indicadores**: recargas virtuales por semana y por día, repartidas entre RV-COSAC y RV-CC, con el detalle de Plin y Yape y el porcentaje de cada grupo sobre el monto total. Es solo de consulta: no lleva abonos. Con **Descargar Excel** se bajan las semanas mostradas, en una hoja por semana y otra por día. RV-COSAC va en gris y RV-CC en rojo. La tabla por semana incluye el **clearing** en la última columna.
+- Pestaña **RV Indicadores**: recargas virtuales por semana y por día, repartidas entre RV-COSAC y RV-CC, con el detalle de Plin y Yape y el porcentaje de cada grupo sobre el monto total. Es solo de consulta: no lleva abonos. Con **Descargar Excel** se bajan las semanas mostradas, en una hoja por semana y otra por día. RV-COSAC va en gris y RV-CC en rojo; Plin y Yape llevan el color de su marca. La tabla por semana incluye el **clearing** en la última columna.
 - Pestaña **Tendencias**: gráficos por semana de todo el año: la venta por área, Yape y Plin, y el clearing. Las semanas incompletas o sin datos salen marcadas.
 - Después de iniciar sesión se elige el sistema: **Abonos Corredores Complementarios** abre las pestañas de siempre; **Abonos COSAC** muestra una página en construcción. Para volver a la selección está **Cambiar de sistema** en el menú del usuario.
 
@@ -30,6 +30,9 @@ En el login, debajo de la versión, aparece el **build**: cantidad de commits, i
 
 - La columna DEL / AL de las tablas muestra las dos fechas en una sola línea.
 - Las pestañas del menú ya no llevan el ícono de estado; el estado de cada semana sigue en las tablas.
+- Las pestañas del menú están separadas por una línea y la que está abierta tiene fondo celeste.
+- En **Red de Recargas** y **Recargas Virtuales**, cada operador y cada banco lleva un tono suave del color de su marca en el encabezado de las tablas.
+- En **Venta de Recargas OB**, los colores de CTGA, CJMF y CPAB son más suaves, como en las demás tablas.
 - El cuadro de venta, abonos y diferencia es más pequeño, está centrado y ya no lleva el mensaje bajo la diferencia.
 - Las semanas se numeran como en el negocio: la SEM 1 empieza el primer lunes del año (en 2026, del 05/01 al 11/01). Antes se usaba la semana ISO, con lo que en 2026 cada semana tenía un número más. Los días del 01/01 al 04/01/2026 son la SEM 52 de 2025.
 - Los abonos ya subidos conservan sus fechas y cambian de número: lo que se cargó como "Semana 48" (abonos del 24/11 al 27/11) ahora es la SEM 47. Los archivos nuevos deben usar la numeración nueva.

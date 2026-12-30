@@ -3,7 +3,7 @@ import { fetchClearing, type ClearingWeek } from "../api/clearing";
 import { fetchRvIndicadores, type IndicadorDay } from "../api/rvIndicadores";
 import { ApiStatus } from "../components/ApiStatus";
 import { Atenuado } from "../components/Atenuado";
-import { totalsRow, type Cell, type ColKind, type HeadCell } from "../components/GroupedTable";
+import { cantMonto, totalsRow, type Cell, type ColKind, type HeadCell } from "../components/GroupedTable";
 import { colsSemanales, sinPorcentajes, WeeklyTables, type ColumnaSemana } from "../components/WeeklyTables";
 import { useWeekData } from "../hooks/useWeekData";
 import { guardarArchivo } from "../lib/guardarArchivo";
@@ -16,15 +16,21 @@ const G = "bg-soft-green text-slate-900";
 // Each group has its color: gray for COSAC, red for CC (strong in its title, soft in the headers below)
 const COSAC = { titulo: "bg-rv-cosac text-white", suave: "bg-rv-cosac-soft text-slate-900" };
 const CC = { titulo: "bg-rv-cc text-white", suave: "bg-rv-cc-soft text-slate-900" };
+// And each wallet its brand color, the same in both groups (dark text on Plin's: white is hard to read on it)
+const PLIN = { titulo: "bg-plin text-slate-900", suave: "bg-plin-soft text-slate-900" };
+const YAPE = { titulo: "bg-yape text-white", suave: "bg-yape-soft text-slate-900" };
 const billeteras = (total: string, className: string): HeadCell[] => [
-  { label: "PLIN", colSpan: 2, className },
-  { label: "YAPE", colSpan: 2, className },
+  { label: "PLIN", colSpan: 2, className: PLIN.titulo },
+  { label: "YAPE", colSpan: 2, className: YAPE.titulo },
   { label: total, colSpan: 3, className },
 ];
 const cant: HeadCell = { label: "CANT", className: W };
 const montoRecarga: HeadCell = { label: "MONTO RECARGA", className: W };
-const grupo = (className: string): HeadCell[] =>
-  ["CANT", "MONTO", "CANT", "MONTO", "CANT", "MONTO RECARGA", "%"].map((label) => ({ label, className }));
+const grupo = (className: string): HeadCell[] => [
+  ...cantMonto(PLIN.suave),
+  ...cantMonto(YAPE.suave),
+  ...["CANT", "MONTO RECARGA", "%"].map((label) => ({ label, className })),
+];
 const head: HeadCell[][] = [
   [{ label: "RECARGAS VIRTUALES - INDICADORES SEMANALES", colSpan: 16, className: G }],
   [

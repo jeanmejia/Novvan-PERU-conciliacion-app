@@ -142,17 +142,18 @@ export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }
               )}
             </Desplegable>
           </div>
-          <nav role="tablist" aria-label="Vistas" className="flex w-full gap-1 self-stretch overflow-x-auto xl:mx-auto xl:w-auto xl:gap-0 2xl:gap-1">
+          <nav role="tablist" aria-label="Vistas" className="flex w-full self-stretch overflow-x-auto xl:mx-auto xl:w-auto">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 role="tab"
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
-                className={`flex items-center whitespace-nowrap border-b-2 px-3 py-2.5 text-sm xl:px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem ${
+                // The thin line between tabs is drawn by each one, except the first; it takes no room
+                className={`relative flex items-center whitespace-nowrap border-b-2 px-3 py-2.5 text-sm before:absolute before:left-0 before:top-1/2 before:h-5 before:w-px before:-translate-y-1/2 before:bg-slate-300 first:before:hidden xl:px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem ${
                   tab === t.id
-                    ? "border-sem font-semibold text-sem"
-                    : "border-transparent text-slate-500 hover:text-slate-900"
+                    ? "border-sem bg-sem/10 font-semibold text-sem"
+                    : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
                 {t.pestana}

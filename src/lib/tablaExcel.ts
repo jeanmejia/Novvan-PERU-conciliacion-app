@@ -36,6 +36,10 @@ const RELLENOS = [
   ['bg-rv-cc-soft', 'FBE0E0'],
   ['bg-rv-cosac', '6B7280'],
   ['bg-rv-cosac-soft', 'E5E7EB'],
+  ['bg-yape', '742384'],
+  ['bg-yape-soft', 'EFE1F2'],
+  ['bg-plin', '20A8B0'],
+  ['bg-plin-soft', 'DDF3F4'],
 ] as const;
 const FMT_SOLES = 164;
 const FMT_FECHA = 165;

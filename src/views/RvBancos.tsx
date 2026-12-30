@@ -12,7 +12,15 @@ import type { BancosDay, ISODate } from "../types";
 const W = "bg-white text-slate-900";
 const G = "bg-soft-green text-slate-900";
 const B = "bg-soft-blue text-slate-900";
-const bankHeads = BANKS.map(([label]) => ({ label, colSpan: 2, className: W }));
+// Each bank has a light tint of its brand color, softer still in CANT and MONTO
+const COLOR: Record<(typeof BANKS)[number][1], { titulo: string; suave: string }> = {
+  scotiabank: { titulo: "bg-scotiabank text-slate-900", suave: "bg-scotiabank-soft text-slate-900" },
+  bbva: { titulo: "bg-bbva text-slate-900", suave: "bg-bbva-soft text-slate-900" },
+  interbank: { titulo: "bg-interbank text-slate-900", suave: "bg-interbank-soft text-slate-900" },
+  bcp: { titulo: "bg-bcp text-slate-900", suave: "bg-bcp-soft text-slate-900" },
+};
+const bankHeads = BANKS.map(([label, k]) => ({ label, colSpan: 2, className: COLOR[k].titulo }));
+const bankCols = BANKS.flatMap(([, k]) => cantMonto(COLOR[k].suave));
 const head: HeadCell[][] = [
   [{ label: "VENTA DE RECARGAS VIRTUALES", colSpan: 18, className: G }],
   [
@@ -21,7 +29,7 @@ const head: HeadCell[][] = [
     { label: "TOTAL SISTEMA", colSpan: 2, rowSpan: 2, className: W },
   ],
   [...bankHeads, ...bankHeads],
-  Array.from({ length: 9 }, () => cantMonto(W)).flat(),
+  [...bankCols, ...bankCols, ...cantMonto(W)],
 ];
 const cols: ColKind[] = [...pairs(8), "qty", "moneyBold"];
 /** System sales of one day per bank, tapeados + no tapeados (same as TOTAL SISTEMA). */

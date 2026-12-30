@@ -9,41 +9,42 @@ import { OB_KEYS, obCant, obMonto } from "../lib/totals";
 import { qm } from "../lib/utils";
 import type { ISODate, OBDay } from "../types";
 
-const C = "bg-ctga text-white";
-const J = "bg-cjmf text-white";
-const P = "bg-cpab text-white";
+// Each operator has a light tint of its color, softer still in the headers below its name
+const C = { titulo: "bg-ctga text-slate-900", suave: "bg-ctga-soft text-slate-900" };
+const J = { titulo: "bg-cjmf text-slate-900", suave: "bg-cjmf-soft text-slate-900" };
+const P = { titulo: "bg-cpab text-slate-900", suave: "bg-cpab-soft text-slate-900" };
 const W = "bg-white text-slate-900";
 const PASAJE = "VENTA DE PASAJE";
 const RECARGA = "VENTA DE RECARGA";
 
 const head: HeadCell[][] = [
   [
-    { label: "CTGA", colSpan: 4, rowSpan: 2, className: C },
-    { label: "CJMF", colSpan: 2, rowSpan: 2, className: J },
-    { label: "CPAB", colSpan: 8, className: P },
+    { label: "CTGA", colSpan: 4, rowSpan: 2, className: C.titulo },
+    { label: "CJMF", colSpan: 2, rowSpan: 2, className: J.titulo },
+    { label: "CPAB", colSpan: 8, className: P.titulo },
     { label: "TOTAL SISTEMA", colSpan: 2, rowSpan: 3, className: W },
   ],
   [
-    { label: "FUTURO EXPRESS", colSpan: 4, className: P },
-    { label: "NUEVA ALTERNATIVA", colSpan: 4, className: P },
+    { label: "FUTURO EXPRESS", colSpan: 4, className: P.titulo },
+    { label: "NUEVA ALTERNATIVA", colSpan: 4, className: P.titulo },
   ],
   [
-    { label: PASAJE, colSpan: 2, className: C },
-    { label: RECARGA, colSpan: 2, className: C },
-    { label: RECARGA, colSpan: 2, className: J },
-    { label: PASAJE, colSpan: 2, className: P },
-    { label: RECARGA, colSpan: 2, className: P },
-    { label: PASAJE, colSpan: 2, className: P },
-    { label: RECARGA, colSpan: 2, className: P },
+    { label: PASAJE, colSpan: 2, className: C.suave },
+    { label: RECARGA, colSpan: 2, className: C.suave },
+    { label: RECARGA, colSpan: 2, className: J.suave },
+    { label: PASAJE, colSpan: 2, className: P.suave },
+    { label: RECARGA, colSpan: 2, className: P.suave },
+    { label: PASAJE, colSpan: 2, className: P.suave },
+    { label: RECARGA, colSpan: 2, className: P.suave },
   ],
   [
-    ...cantMonto(C),
-    ...cantMonto(C),
-    ...cantMonto(J),
-    ...cantMonto(P),
-    ...cantMonto(P),
-    ...cantMonto(P),
-    ...cantMonto(P),
+    ...cantMonto(C.suave),
+    ...cantMonto(C.suave),
+    ...cantMonto(J.suave),
+    ...cantMonto(P.suave),
+    ...cantMonto(P.suave),
+    ...cantMonto(P.suave),
+    ...cantMonto(P.suave),
     ...cantMonto(W),
   ],
 ];

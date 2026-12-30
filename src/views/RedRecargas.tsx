@@ -10,13 +10,20 @@ import { qm } from "../lib/utils";
 import type { ISODate, RedDay } from "../types";
 
 const W = "bg-white text-slate-900";
+// Each retailer has a light tint of its brand color, softer still in CANT and MONTO
+const COLOR: Record<(typeof RETAILERS)[number][1], { titulo: string; suave: string }> = {
+  fullcarga: { titulo: "bg-fullcarga text-slate-900", suave: "bg-fullcarga-soft text-slate-900" },
+  niubiz: { titulo: "bg-niubiz text-slate-900", suave: "bg-niubiz-soft text-slate-900" },
+  cellpower: { titulo: "bg-cellpower text-slate-900", suave: "bg-cellpower-soft text-slate-900" },
+  tambo: { titulo: "bg-tambo text-slate-900", suave: "bg-tambo-soft text-slate-900" },
+};
 const head: HeadCell[][] = [
   [{ label: "VENTA DE RECARGAS", colSpan: 10, className: W }],
   [
-    ...RETAILERS.map(([label]) => ({ label, colSpan: 2, className: W })),
+    ...RETAILERS.map(([label, k]) => ({ label, colSpan: 2, className: COLOR[k].titulo })),
     { label: "TOTALES", colSpan: 2, className: W },
   ],
-  Array.from({ length: 5 }, () => cantMonto(W)).flat(),
+  [...RETAILERS.flatMap(([, k]) => cantMonto(COLOR[k].suave)), ...cantMonto(W)],
 ];
 const cols: ColKind[] = [...pairs(4), "qty", "moneyBold"];
 /** System sales of one day per retailer (keys of the abonos catalog). */
