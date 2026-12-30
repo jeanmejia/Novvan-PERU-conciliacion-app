@@ -1,29 +1,29 @@
 import { useEffect, useState } from "react";
 import { SEMANAS_OPCIONES, WeekPicker } from "./components/WeekPicker";
-import { Punto } from "./components/EstadoPunto";
 import { Desplegable } from "./components/Desplegable";
-import { useSemaforo, type ClaveSemaforo } from "./components/Semaforo";
 import { AccionesAbonos, VentanaAbonosModal, type VentanaAbonos } from "./components/VentanaAbonos";
 import type { AbonoTipo } from "./api/abonos";
 import { ABONOS } from "./lib/abonosConfig";
-import { todayISO, weekRange, weekStart } from "./lib/utils";
+import { todayISO, weekRange } from "./lib/utils";
 import type { ISODate } from "./types";
 import { RedRecargas } from "./views/RedRecargas";
 import { Resumen } from "./views/Resumen";
 import { RvBancos } from "./views/RvBancos";
 import { RvIndicadores } from "./views/RvIndicadores";
+import { Tendencias } from "./views/Tendencias";
 import { VentaOB } from "./views/VentaOB";
 import { useAuth } from "./auth/AuthContext";
 
 // `pestana` is the text of the menu tab (short: the menu must fit on laptops); `titulo`, the heading of the page
 const TABS = [
-  { id: "resumen", pestana: "Resumen", titulo: "Resumen", clave: "RESUMEN", tipo: null },
-  { id: "red", pestana: "Red de Recargas", titulo: "Red de Recargas", clave: "RED", tipo: "RED" },
-  { id: "bancos", pestana: "Recargas Virtuales", titulo: "Recargas Virtuales", clave: "RVB", tipo: "RVB" },
-  { id: "ob", pestana: "Venta de Recargas OB", titulo: "Venta de Recargas OB", clave: "OB", tipo: "OB" },
-  // Read-only: no abonos, so no light either
-  { id: "indicadores", pestana: "RV Indicadores", titulo: "RECARGAS VIRTUALES - INDICADORES SEMANALES", clave: null, tipo: null },
-] as const satisfies readonly { id: string; pestana: string; titulo: string; clave: ClaveSemaforo | null; tipo: AbonoTipo | null }[];
+  { id: "resumen", pestana: "Resumen", titulo: "Resumen", tipo: null },
+  { id: "red", pestana: "Red de Recargas", titulo: "Red de Recargas", tipo: "RED" },
+  { id: "bancos", pestana: "Recargas Virtuales", titulo: "Recargas Virtuales", tipo: "RVB" },
+  { id: "ob", pestana: "Venta de Recargas OB", titulo: "Venta de Recargas OB", tipo: "OB" },
+  // Read-only from here on: no abonos
+  { id: "indicadores", pestana: "RV Indicadores", titulo: "RECARGAS VIRTUALES - INDICADORES SEMANALES", tipo: null },
+  { id: "tendencias", pestana: "Tendencias", titulo: "Tendencias de venta", tipo: null },
+] as const satisfies readonly { id: string; pestana: string; titulo: string; tipo: AbonoTipo | null }[];
 type TabId = (typeof TABS)[number]["id"];
 
 interface Vista {
@@ -75,18 +75,16 @@ export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }
   const setTab = (t: TabId) => setVista((v) => ({ ...v, tab: t }));
   /** From the Resumen: opens a tab on the week of `monday` (that week becomes the one searched). */
   const irAPestana = (clave: string, monday: ISODate) => {
-    const destino = TABS.find((t) => t.clave === clave);
+    const destino = TABS.find((t) => t.tipo === clave);
     if (destino) setVista((v) => ({ ...v, tab: destino.id, day: monday }));
   };
   const setDay = (d: ISODate) => setVista((v) => ({ ...v, day: d }));
   const setWeeks = (n: number) => setVista((v) => ({ ...v, weeks: n }));
   const { from, to } = weekRange(day, weeks);
   const { session, logout } = useAuth();
-  // Bumped after an upload or a void: the tables and the lights reload their abonos
+  // Bumped after an upload or a void: the tables reload their abonos
   const [abonosVersion, setAbonosVersion] = useState(0);
   const [ventana, setVentana] = useState<VentanaAbonos | null>(null);
-  // Lights of the selected week (the newest one shown)
-  const semaforo = useSemaforo(weekStart(day), abonosVersion);
   const tipo = TABS.find((t) => t.id === tab)!.tipo; // abonos of the current tab (none in the Resumen)
   const subir = (monday: ISODate) => tipo && setVentana({ tipo, vista: "subir", esperada: monday });
 
@@ -95,7 +93,7 @@ export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Fixed while scrolling, in one row: brand, tabs with their lights, week search and user */}
+      {/* Fixed while scrolling, in one row: brand, tabs, week search and user */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
         <div className={`${CONTENEDOR} flex flex-wrap items-center gap-x-6 xl:h-14 xl:flex-nowrap xl:gap-x-4 2xl:gap-x-6`}>
           <h1
@@ -151,14 +149,13 @@ export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }
                 role="tab"
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
-                className={`flex items-center whitespace-nowrap border-b-2 px-3 py-2.5 text-sm xl:px-2 2xl:px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem ${
+                className={`flex items-center whitespace-nowrap border-b-2 px-3 py-2.5 text-sm xl:px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sem ${
                   tab === t.id
                     ? "border-sem font-semibold text-sem"
                     : "border-transparent text-slate-500 hover:text-slate-900"
                 }`}
               >
                 {t.pestana}
-                {t.clave && <Punto estado={semaforo.estados[t.clave]} monday={weekStart(day)} />}
               </button>
             ))}
           </nav>
@@ -175,6 +172,7 @@ export default function App({ onCambiarModulo }: { onCambiarModulo: () => void }
         {tab === "bancos" && <RvBancos from={from} to={to} refresh={abonosVersion} onSubir={subir} />}
         {tab === "ob" && <VentaOB from={from} to={to} refresh={abonosVersion} onSubir={subir} />}
         {tab === "indicadores" && <RvIndicadores from={from} to={to} />}
+        {tab === "tendencias" && <Tendencias from={from} to={to} />}
       </main>
       {ventana && (
         <VentanaAbonosModal

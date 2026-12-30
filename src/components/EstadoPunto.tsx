@@ -11,7 +11,7 @@ const PUNTO: Record<Estado, { color: string; simbolo: string; texto: string }> =
   curso: { color: 'bg-slate-400', simbolo: '…', texto: 'Semana en curso' },
 };
 
-/** State of a week as a small badge (next to a tab label or a week of the table); the text is for screen readers and the tooltip. */
+/** State of a week as a small badge (next to a week of the table); the text is for screen readers and the tooltip. */
 export function Punto({ estado, monday }: { estado?: Estado; monday: ISODate }) {
   if (!estado) return null;
   const { color, simbolo, texto } = PUNTO[estado];

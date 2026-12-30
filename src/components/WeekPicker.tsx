@@ -82,9 +82,10 @@ export function WeekPicker({ day, onChange, weeks, onWeeksChange }: Props) {
               <CalendarioIcon />
             </span>
             <span className="whitespace-nowrap font-semibold text-sem">{semanasTexto(day, weeks)}</span>
-            {/* At xl the header holds everything in one row: there the range is shortened */}
-            <span className="hidden whitespace-nowrap text-slate-600 md:inline xl:hidden 2xl:inline">{rango}</span>
-            <span className="hidden whitespace-nowrap text-slate-600 xl:inline 2xl:hidden">
+            {/* At xl the header holds everything in one row: there the range is shortened, and left out when
+                the weeks already carry their year ("SEM 52/2025 – 3/2026") and the row is full */}
+            <span className="hidden whitespace-nowrap text-slate-600 md:inline xl:hidden min-[1700px]:inline">{rango}</span>
+            <span className={`hidden whitespace-nowrap text-slate-600 min-[1700px]:hidden ${anioSemana(from) === anioSemana(to) ? 'xl:inline' : 'min-[1360px]:inline'}`}>
               {fmtShort(from).slice(0, 5)} – {fmtShort(to).slice(0, 5)}
             </span>
             <span className="text-xs text-slate-400" aria-hidden="true">▾</span>
